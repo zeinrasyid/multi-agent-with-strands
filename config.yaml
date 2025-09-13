@@ -1,0 +1,27 @@
+models:
+  bedrock:
+    anthropic:
+      # 3.5_haiku: anthropic.claude-3-5-haiku-20241022-v1:0
+      3.5_sonnet: anthropic.claude-3-5-sonnet-20240620-v1:0
+      3_haiku: anthropic.claude-3-haiku-20240307-v1:0
+      3_sonnet: anthropic.claude-3-sonnet-20240229-v1:0
+    amazon:
+      nova_pro: amazon.nova-pro-v1:0
+  openai:
+    gpt4o: gpt-4o-mini
+  ollama:
+    qwen:
+      v2.5: qwen2.5:3b
+      v3: qwen3:1.7b
+    phi:
+      v3: phi3:3.8b
+      v4: phi4-mini:3.8b
+    llama:
+      v3.2: llama3.2:latest
+    deepseek:
+      v1: deepseek-r1:1.5b
+    gemma:
+      v2: gemma2:2b
+
+knowledge_base:
+  hr_agent: 

@@ -1,8 +1,12 @@
-# from agents.supervisor_agent import build_supervisor_agent
+from agents.supervisor_agent import build_supervisor_agent
+from agents.web_agent import build_web_agent
+from shared.utils_models import openai_model, ollama_model, bedrock_model
 
 # agent1 = build_supervisor_agent()
 # agent1("jika ini hari kamis, besok hari apa?")
 
+agent2 = build_web_agent()
+agent2("apa berita terbaru di indonesia?")
 
 
 # from shared.utils_tools import get_datetime

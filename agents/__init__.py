@@ -1,6 +1,8 @@
 # Expose builders so they can be imported directly
-from .supervisor_agent import build_supervisor_agent
+from .agents import supervisor_agent, web_agent, time_agent
 
 __all__ = [
-    "build_supervisor_agent"
+    "supervisor_agent",
+    "web_agent",
+    "time_agent"
 ]
