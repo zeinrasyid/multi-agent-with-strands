@@ -34,8 +34,8 @@ def bedrock_model(model_id:str) -> BedrockModel:
     region_name = os.getenv("AWS_REGION")
     aws_access_key_id = os.getenv("AWS_ACCESS_KEY")
     aws_secret_access_key = os.getenv("AWS_SECRET_KEY")
-    # if not region_name or not aws_access_key_id or not aws_secret_access_key:
-    #     raise ValueError("AWS_REGION, AWS_ACCESS_KEY, or AWS_SECRET_KEY environment variables are not set")
+    if not region_name or not aws_access_key_id or not aws_secret_access_key:
+        raise ValueError("AWS_REGION, AWS_ACCESS_KEY, or AWS_SECRET_KEY environment variables are not set")
 
     session = boto3.Session(
         region_name=region_name,

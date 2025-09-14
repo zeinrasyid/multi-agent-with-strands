@@ -1,2 +1,5 @@
+# update requirements
+# pip list --format=freeze --not-required > requirements.txt
+
 **/__pycache__/
 **/.env
