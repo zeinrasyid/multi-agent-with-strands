@@ -73,3 +73,7 @@ def load_configs(config_path: str):
     with open(config_path, 'r') as f:
         full_config = yaml.safe_load(f)
     return full_config
+
+def sanitize_response(response):
+    clean = response.message['content'][0]['text'].split("</think>")[-1].strip()
+    return clean

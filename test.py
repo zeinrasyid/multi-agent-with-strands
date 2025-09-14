@@ -1,4 +1,5 @@
 from agents.agents import dummy_agent
+from shared.utils_models import sanitize_response
 
 # agent1 = build_supervisor_agent()
 # agent1("jika ini hari kamis, besok hari apa?")
@@ -7,8 +8,9 @@ from agents.agents import dummy_agent
 # agent2("apa berita terbaru di indonesia?")
 
 agent3 = dummy_agent()
-agent3("namaku siapa?")
-
+resp = agent3("hi apakah sudah ready?")
+result = sanitize_response(resp)
+print(f"\n=======\n{result}")
 
 
 
