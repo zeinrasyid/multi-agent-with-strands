@@ -2,15 +2,12 @@
 import os
 from flask import Flask, request, abort
 from twilio.twiml.messaging_response import MessagingResponse
-from agent_factory import make_agent
+from agents.agents import dummy_agent
 
 app = Flask(__name__)
 
 # Create single agent (shared). For quick testing only.
-agent = make_agent(
-    model_host=os.getenv("OLLAMA_HOST", "http://localhost:11434"),
-    model_id=os.getenv("OLLAMA_MODEL", "llama3.1")
-)
+agent = dummy_agent()
 
 @app.route("/whatsapp", methods=["POST"])
 def whatsapp_inbound():

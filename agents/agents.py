@@ -1,7 +1,7 @@
 from strands import Agent
 # from strands.session import S3SessionManager
 from shared.utils_tools import load_instruction, google_search, current_time
-from shared.utils_models import bedrock_model, load_configs
+from shared.utils_models import bedrock_model, openai_model, ollama_model, load_configs
 
 config = load_configs('config.yaml')
 
@@ -35,8 +35,24 @@ def time_agent() -> Agent:
     """
     return Agent(
         agent_id="time_agent",
-        model=bedrock_model(model_id=config["models"]["ollama"]["qwen"]["v3"]),
+        model=ollama_model(model_id=config["models"]["ollama"]["qwen"]["v3"]),
         # session_manager=sm,
         system_prompt=(load_instruction("time.txt")),
         tools=[current_time]
+    )
+
+
+
+
+
+def dummy_agent() -> Agent:
+    """
+    dummy agent from ollama to chat from whatsapp.
+    """
+    return Agent(
+        agent_id="dummy_agent",
+        model=ollama_model(model_id=config["models"]["ollama"]["qwen"]["v3"]),
+        # session_manager=sm,
+        system_prompt=("you are an agent that response user's question.")
+        # tools=[current_time]
     )
