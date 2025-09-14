@@ -1,6 +1,7 @@
 from strands.models.openai import OpenAIModel
 from strands.models.bedrock import BedrockModel
 from strands.models.ollama import OllamaModel
+from typing import Dict, Any
 import boto3, os, logging, yaml
 from dotenv import load_dotenv
 
@@ -18,7 +19,7 @@ def openai_model(model_id:str) -> OpenAIModel:
             "api_key": openai_key,
         },
         # **model_config
-        model_id="gpt-4o-mini",
+        model_id=model_id,
         params={
             # "max_tokens": 1000,
             "temperature": 0.1,
@@ -49,7 +50,6 @@ def bedrock_model(model_id:str) -> BedrockModel:
         top_p=0.9,
         boto_session=session
         )
-
     return model_bedrock
 
 def ollama_model(model_id:str) -> OllamaModel:
@@ -66,14 +66,13 @@ def ollama_model(model_id:str) -> OllamaModel:
         temperature=0.1,
         top_p=0.9
         )
-    
     return model_ollama
 
-def load_configs(config_path: str):
+def load_configs(config_path:str) -> Dict:
     with open(config_path, 'r') as f:
         full_config = yaml.safe_load(f)
     return full_config
 
-def sanitize_response(response):
+def sanitize_response(response:Any) -> str:
     clean = response.message['content'][0]['text'].split("</think>")[-1].strip()
     return clean
