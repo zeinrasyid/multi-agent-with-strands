@@ -22,6 +22,3 @@ models:
       v1: deepseek-r1:1.5b
     gemma:
       v2: gemma2:2b
-
-knowledge_base:
-  hr_agent: 
