@@ -1,39 +1,34 @@
 # app_sync.py
 import os, logging
 from flask import Flask, request, abort
-from twilio.twiml.messaging_response import MessagingResponse
-from agents.agents import dummy_agent
+# from twilio.twiml.messaging_response import MessagingResponse
+from agents.agents import dummy_agent, web_agent
 from shared.utils_models import sanitize_response
+from shared._helper import send_whatsapp_message
 
 logging.basicConfig(format='[%(asctime)s] p%(process)s {%(filename)s:%(lineno)d} %(levelname)s - %(message)s', level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 
-# Create single agent (shared). For quick testing only.
-agent = dummy_agent()
-
 @app.route("/whatsapp", methods=["POST"])
 def whatsapp_inbound():
     incoming = request.values.get("Body", "").strip()
     from_no = request.values.get("From", "")  # e.g. 'whatsapp:+12345'
     logger.info(f"Received message from {from_no}: {incoming}")
+    agent = web_agent(from_no)
     if not incoming:
-        # abort(400)
-        resp = MessagingResponse()
-        resp.message("I didn't receive any text — send me something!")
-        return str(resp)
+        send_whatsapp_message(to=from_no, body="I didn't receive any text — send me something!")
+        return ("", 200)
 
-    # Call your Strands agent synchronously
     try:
         response = agent(incoming)
         reply_text = sanitize_response(response)
+        logger.info(f"Generated reply: {reply_text}")
+        send_whatsapp_message(to=from_no, body=reply_text)
     except Exception as e:
-        reply_text = "Error generating reply: " + str(e)
-
-    tw_resp = MessagingResponse()
-    tw_resp.message(reply_text)
-    return str(tw_resp), 200
+        send_whatsapp_message(to=from_no, body="Error generating reply: " + str(e))
+    return ("", 200)
 
 if __name__ == "__main__":
     app.run(port=8000, debug=True)

@@ -1,8 +1,7 @@
 from strands import Agent
 # from strands.session import S3SessionManager
-from shared.utils_tools import load_instruction, google_search, current_time
+from shared.utils_tools import load_instruction, google_search, current_time, session_manager, conv_manager
 from shared.utils_models import bedrock_model, openai_model, ollama_model, load_configs
-
 config = load_configs('config.yaml')
 
 def supervisor_agent() -> Agent:
@@ -17,16 +16,18 @@ def supervisor_agent() -> Agent:
         # tools=[] -> nanti isinya agents
     )
 
-def web_agent() -> Agent:
+def web_agent(session_id:str) -> Agent:
     """
     Create an agent specialized in searching through google.
     """
+
     return Agent(
         agent_id="web_agent",
         model=bedrock_model(model_id=config["models"]["bedrock"]["amazon"]["nova_pro"]),
-        # session_manager=sm,
+        session_manager=session_manager(session_id=session_id),
         system_prompt=(load_instruction("web.txt")),
-        tools=[google_search]
+        tools=[google_search],
+        conversation_manager=conv_manager()
     )
 
 def time_agent() -> Agent:
@@ -51,7 +52,8 @@ def dummy_agent() -> Agent:
     """
     return Agent(
         agent_id="dummy_agent",
-        model=ollama_model(model_id=config["models"]["ollama"]["qwen"]["v3"]),
+        # model=ollama_model(model_id=config["models"]["ollama"]["qwen"]["v3"]),
+        model=bedrock_model(model_id=config["models"]["bedrock"]["amazon"]["nova_pro"]),
         # session_manager=sm,
         system_prompt=("you are an agent that response user's question.")
         # tools=[current_time]

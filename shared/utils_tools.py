@@ -1,4 +1,6 @@
 from strands import tool
+from strands.session.file_session_manager import FileSessionManager
+from strands.agent.conversation_manager import SummarizingConversationManager
 from strands_tools import current_time
 from datetime import datetime
 import os, json, requests
@@ -18,45 +20,6 @@ load_dotenv()
 #     Return the current time in ISO 8601 format for the given IANA timezone.
 #     """
 #     return datetime.now(ZoneInfo(tz)).isoformat(timespec="seconds")
-
-# @tool
-# def google_search(search_query: str, target_website: str = "") -> str:
-#     """
-#     This tool performs a Google search using the Serper API.
-#     For targeted news, like 'what are the latest news in Austria' or similar.
-
-#     Args:
-#         search_query (str): The query to search for.
-#         target_website (str, optional): If provided, restricts the search to this website.
-#     Returns:
-#         str: The JSON response from the Serper API containing search results.
-#     """
-#     if not os.getenv("SERPER_API_KEY"):
-#         raise ValueError(
-#             "SERPER_API_KEY is not set. Please set the environment variable."
-#         )
-#     if not search_query:
-#         raise ValueError("Search query cannot be empty.")
-
-#     if target_website:
-#         search_query += f" site:{target_website}"
-
-#     conn = http.client.HTTPSConnection("google.serper.dev")
-#     payload = json.dumps({"q": search_query})
-#     headers = {"X-API-KEY": SERPER_API_KEY, "Content-Type": "application/json"}
-#     search_type = "news"  # "news", "search",
-
-#     try:
-#         conn.request("POST", f"/{search_type}", payload, headers)
-#         response = conn.getresponse()
-#         response_data = response.read().decode("utf-8")
-#         return response_data
-#     except http.client.HTTPException as e:
-#         logger.error(
-#             f"Failed to retrieve search results from Serper API, error: {e.code}"
-#         )
-
-#     return ""
 
 def extract_search_results(response_data: str) -> List:
     """
@@ -162,3 +125,32 @@ def load_instruction(file_name: str, base_dir: str = "instructions") -> str:
     file_path = os.path.join(base_dir, file_name)
     with open(file_path, "r", encoding="utf-8") as f:
         return f.read()
+
+def session_manager(session_id: str, storage_dir: str = "sessions") -> FileSessionManager:
+    """
+    Create or load a FileSessionManager for a given user/session ID.
+
+    :param session_id: Unique session identifier (e.g. WhatsApp number).
+    :param storage_dir: Base directory where sessions are stored.
+    """
+    if not session_id:
+        raise ValueError("Session ID must not be null")
+
+    # Ensure base storage directory exists
+    if not os.path.exists(storage_dir):
+        os.makedirs(storage_dir)
+        print(f"Storage directory created: {storage_dir}")
+
+    return FileSessionManager(
+        session_id=f"whatsapp_{session_id}",  # optional prefix
+        storage_dir=storage_dir
+    )
+
+def conv_manager() -> SummarizingConversationManager:
+    """
+    Create a SummarizingConversationManager with specific configurations.
+    """
+    return SummarizingConversationManager(
+        summary_ratio=0.3,  # Summarize every 30% of the conversation
+        preserve_recent_messages=10  # Preserve the last 10 messages
+    )

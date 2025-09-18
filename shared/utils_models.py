@@ -1,7 +1,8 @@
 from strands.models.openai import OpenAIModel
 from strands.models.bedrock import BedrockModel
 from strands.models.ollama import OllamaModel
-import boto3, os, logging, yaml
+from typing import Dict, Any
+import boto3, os, logging, yaml, re
 from dotenv import load_dotenv
 
 logging.basicConfig(format='[%(asctime)s] p%(process)s {%(filename)s:%(lineno)d} %(levelname)s - %(message)s', level=logging.INFO)
@@ -18,7 +19,7 @@ def openai_model(model_id:str) -> OpenAIModel:
             "api_key": openai_key,
         },
         # **model_config
-        model_id="gpt-4o-mini",
+        model_id=model_id,
         params={
             # "max_tokens": 1000,
             "temperature": 0.1,
@@ -49,7 +50,6 @@ def bedrock_model(model_id:str) -> BedrockModel:
         top_p=0.9,
         boto_session=session
         )
-
     return model_bedrock
 
 def ollama_model(model_id:str) -> OllamaModel:
@@ -66,14 +66,21 @@ def ollama_model(model_id:str) -> OllamaModel:
         temperature=0.1,
         top_p=0.9
         )
-    
     return model_ollama
 
-def load_configs(config_path: str):
+def load_configs(config_path:str) -> Dict:
     with open(config_path, 'r') as f:
         full_config = yaml.safe_load(f)
     return full_config
 
-def sanitize_response(response):
-    clean = response.message['content'][0]['text'].split("</think>")[-1].strip()
+def sanitize_response(response:Any) -> str:
+    # Regex pattern to match anything between <...> and </...>
+    pattern = r'</?[\w]+>.*?</?[\w]+>'
+    clean = re.sub(pattern, '', response.message['content'][0]['text'])
+    # Convert **bold** → *bold*
+    clean = re.sub(r"\*\*(.*?)\*\*", r"*\1*", clean)
+    # Remove markdown links [text](url) → text: url
+    clean = re.sub(r"\[(.*?)\]\((.*?)\)", r"\1: \2", clean)
+    # Strip unsupported list bullets ("- " or numbered lists)
+    clean = re.sub(r"^\s*[-*]\s*", "- ", clean, flags=re.MULTILINE)
     return clean
