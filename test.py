@@ -1,19 +1,33 @@
-from agents.agents import dummy_agent
+from agents.agents import dummy_agent, web_agent
 from shared.utils_models import sanitize_response
 
 # agent1 = build_supervisor_agent()
 # agent1("jika ini hari kamis, besok hari apa?")
 
-# agent2 = build_web_agent()
-# agent2("apa berita terbaru di indonesia?")
+# agent2 = web_agent("zein-1")
+# agent2("hi aku zein, kamu siapa?")
+# print(" ")
+# print(agent2.messages)
 
-agent3 = dummy_agent()
-resp = agent3("hi apakah sudah ready?")
-result = sanitize_response(resp)
-print(f"\n=======\n{result}")
+# agent3 = dummy_agent()
+# resp = agent3("hi apakah sudah ready?")
+# result = sanitize_response(resp)
+# print(f"\n=======\n{result}")
 
 
 
+import re
+
+# Example input string
+input_string = "This is a test <think> some text </think> and another <learning> text </learning>."
+
+# Regex pattern to match anything between <...> and </...>
+pattern = r'</?[\w]+>.*?</?[\w]+>'
+
+# Replace matched patterns with an empty string
+cleaned_string = re.sub(pattern, '', input_string)
+
+print(cleaned_string.strip())
 
 
 
