@@ -10,9 +10,10 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# @tool(name='get_datetime',description='tool to get current with format -> day_name, YYYY-MM-DD HH:MM:SS')
-# def get_datetime() -> str:
-#     return datetime.now().strftime('%A, %d-%m-%Y %H:%M:%S')
+@tool(name='get_datetime',description='tool to get current with format -> day_name, YYYY-MM-DD HH:MM:SS')
+def get_datetime() -> str:
+    now = datetime.now().strftime('%A, %d-%m-%Y %H:%M:%S')
+    return f'today is {now}'
 
 # @tool
 # def current_time(tz: str = "Asia/Jakarta") -> str:
@@ -151,6 +152,6 @@ def conv_manager() -> SummarizingConversationManager:
     Create a SummarizingConversationManager with specific configurations.
     """
     return SummarizingConversationManager(
-        summary_ratio=0.3,  # Summarize every 30% of the conversation
+        summary_ratio=0.5,  # Summarize every 30% of the conversation
         preserve_recent_messages=10  # Preserve the last 10 messages
     )
