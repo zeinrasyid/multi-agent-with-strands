@@ -1,6 +1,11 @@
 from twilio.rest import Client
-import os, logging, re, yaml
-from typing import Any, Dict
+import os, logging, re, yaml, requests
+from typing import Any, Dict, List, Literal, Tuple
+from requests.auth import HTTPBasicAuth
+from dotenv import load_dotenv
+from telegram import Update
+
+load_dotenv()
 
 logging.basicConfig(format='[%(asctime)s] p%(process)s {%(filename)s:%(lineno)d} %(levelname)s - %(message)s', level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -8,6 +13,7 @@ logger = logging.getLogger(__name__)
 account_sid = os.getenv("TWILIO_ACCOUNT_SID")
 auth_token = os.getenv("TWILIO_AUTH_TOKEN")
 twilio_client = Client(account_sid, auth_token)
+
 def send_whatsapp_message(to:str, body:str) -> None:
     max_len = 1500
     # Split into chunks of <= 1500
@@ -17,7 +23,6 @@ def send_whatsapp_message(to:str, body:str) -> None:
             to=to,
             body=body
         )
-        return
     else:
         logger.info("Message too long, splitting into chunks...")
         chunks = [body[i:i+max_len] for i in range(0, len(body), max_len)]
@@ -26,10 +31,94 @@ def send_whatsapp_message(to:str, body:str) -> None:
         for idx, chunk in enumerate(chunks, start=1):
             numbered_chunk = f"(Part {idx}/{total_parts})\n{chunk}"
             twilio_client.messages.create(
-                from_="whatsapp:+14155238886",  # your Twilio sandbox number
+                from_="whatsapp:+14155238886",  # Twilio sandbox number
                 to=to,
                 body=numbered_chunk
             )
+
+def download_media(media_url:str, media_type:str) -> bytes:
+    resp = requests.get(
+        media_url,
+        auth=HTTPBasicAuth(account_sid or '', auth_token or '')
+    )
+    if resp.status_code == 200:
+        return resp.content
+    else:
+        raise Exception(f"Failed to download media: {resp.status_code} {resp.text}")
+
+def prepare_content_block(message:str, num_media:int, medias:Dict) -> List:
+    content: List[Any] = [{"text": message}]
+    if num_media == 0:
+        return content
+    else:
+        for i in range(max(num_media,3)):
+            media_url = medias.get(f"MediaUrl{i}","")
+            media_type = medias.get(f"MediaContentType{i}","")
+            try:
+                media_bytes = download_media(media_url, media_type)
+                if 'image' in media_type:
+                    content.append({"image": {"format": "jpeg", "source": {"bytes": media_bytes}}})
+                elif 'video' in media_type:
+                    content.append({"video": {"format": "mp4", "source": {"bytes": media_bytes}}})
+                elif 'audio' in media_type:
+                    content.append({"audio": {"format": "mp3", "source": {"bytes": media_bytes}}})
+                else:
+                    logger.info(f"Unsupported media type: {media_type}")
+            except:
+                logger.info(f"Failed to download media: {media_url}")
+                pass
+        return content
+
+# def split_message(
+#         body:str,
+#         channel:Literal["telegram", "whatsapp"] = "telegram",
+#         max_len:Literal[4000, 1500] = 4000
+# ) -> Tuple[List[str],int]:
+#     if channel == "whatsapp":
+#         max_len = 1500
+#     if len(body) > max_len:
+#         logger.info("Message too long, splitting into chunks...")
+#         chunks = [body[i:i+max_len] for i in range(0, len(body), max_len)]
+#         total_parts = len(chunks)
+#         return chunks, total_parts
+#     return [body], 1
+
+async def content_block_telegram(update:Update) -> List:
+    text = update.message.text
+    photo = update.message.photo
+    # documents = update.message.document
+    # videos = update.message.video
+    # audios = update.message.audio
+
+    content = []
+    if text:
+        content.append({"text": text})
+    if photo:
+        caption = update.message.caption
+        if caption:
+            content.append({"text": caption})
+        file = await photo[-1].get_file()
+        photo_bytes = await file.download_as_bytearray()
+        content.append(
+            {"image": {"format": "jpeg", "source": {"bytes": bytes(photo_bytes)}}}
+        )
+
+    # if documents:
+    #     doc_file = await documents.get_file()
+    #     doc_bytes = await doc_file.download_as_bytearray()
+    #     content.append({"file": {"filename": documents.file_name, "bytes": doc_bytes}})
+
+    # if videos:
+    #     vid_file = await videos.get_file()
+    #     vid_bytes = await vid_file.download_as_bytearray()
+    #     content.append({"video": {"format": "mp4", "source": {"bytes": vid_bytes}}})
+
+    # if audios:
+    #     aud_file = await audios.get_file()
+    #     aud_bytes = await aud_file.download_as_bytearray()
+    #     content.append({"audio": {"format": "mp3", "source": {"bytes": aud_bytes}}})
+    return content
+
 
 def sanitize_response(response:Any) -> str:
     # Regex pattern to match anything between <...> and </...>

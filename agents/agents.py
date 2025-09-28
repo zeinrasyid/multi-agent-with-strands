@@ -3,6 +3,7 @@ from shared.utils_tools import load_instruction, google_search, session_manager,
 from shared.utils_models import bedrock_model, openai_model, ollama_model
 from shared._helper import load_configs
 from botocore.exceptions import ClientError
+
 config = load_configs('config.yaml')
 
 # def call_with_fallback(prompt: str):
@@ -30,16 +31,16 @@ def supervisor_agent() -> Agent:
         # tools=[] -> nanti isinya agents
     )
 
-def web_agent(session_id:str) -> Agent:
+def web_agent(session_id:str, username:str) -> Agent:
     """
     Create an agent specialized in searching through google.
     """
 
     return Agent(
         agent_id="web_agent",
-        model=bedrock_model(model_id=config["models"]["bedrock"]["anthropic"]["3.5_haiku"]),
+        model=bedrock_model(model_id=config["models"]["bedrock"]["anthropic"]["3.5_sonnet"]),
         session_manager=session_manager(session_id=session_id),
-        system_prompt=(load_instruction("web.txt")),
+        system_prompt=(load_instruction("web.txt").format(username=username)),
         tools=[google_search,get_datetime],
         conversation_manager=conv_manager()
     )
@@ -67,6 +68,7 @@ def dummy_agent() -> Agent:
     return Agent(
         agent_id="dummy_agent",
         # model=ollama_model(model_id=config["models"]["ollama"]["qwen"]["v3"]),
+        # model=openai_model(model_id=config["models"]["openai"]["gpt4o"]),
         model=bedrock_model(model_id=config["models"]["bedrock"]["anthropic"]["3_haiku"]),
         # session_manager=sm,
         system_prompt=("you are an agent that response user's question.")

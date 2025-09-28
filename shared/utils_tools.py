@@ -1,7 +1,7 @@
 from strands import tool
 from strands.session.file_session_manager import FileSessionManager
 from strands.agent.conversation_manager import SummarizingConversationManager
-from strands_tools import current_time
+# from strands_tools import current_time
 from datetime import datetime
 import os, json, requests
 from typing import Any, List, Tuple, Dict, Literal
@@ -143,7 +143,7 @@ def session_manager(session_id: str, storage_dir: str = "sessions") -> FileSessi
         print(f"Storage directory created: {storage_dir}")
 
     return FileSessionManager(
-        session_id=f"whatsapp_{session_id}",  # optional prefix
+        session_id=f"{session_id}",  # optional prefix
         storage_dir=storage_dir
     )
 
