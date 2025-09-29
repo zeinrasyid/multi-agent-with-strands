@@ -1,5 +1,5 @@
 from twilio.rest import Client
-import os, logging, re, yaml, requests
+import os, logging, re, yaml, requests, base64
 from typing import Any, Dict, List, Literal, Tuple
 from requests.auth import HTTPBasicAuth
 from dotenv import load_dotenv
@@ -119,6 +119,40 @@ async def content_block_telegram(update:Update) -> List:
     #     content.append({"audio": {"format": "mp3", "source": {"bytes": aud_bytes}}})
     return content
 
+def is_audio_request(text: str) -> bool:
+    text = text.lower()
+
+    # daftar frasa yang menunjukkan PERMINTAAN audio
+    trigger_phrases = [
+        "jawab dengan audio"
+    ]
+
+    return any(phrase in text for phrase in trigger_phrases)
+
+def TTS_model(text:str, filename:str, audio_format:str = "opus") -> bytes:
+    url = "https://api.prosa.ai/v2/speech/tts"
+    api_key = os.getenv("PROSA_API")
+    payload = {
+        "config": {
+            "model": "tts-kinanti-gentle",
+            "wait": True,  # Blocks the request until the execution is finished
+            "audio_format": audio_format
+        },
+        "request": {
+            "text": text
+        }
+    }
+    response = requests.post(url, json=payload, headers={
+        "x-api-key": api_key
+    })
+    job = response.json()
+    if job["status"] == "complete":
+        audio_bytes = base64.b64decode(job["result"]["data"])
+        # with open(filename, "wb") as f:
+        #     f.write(audio)
+        return audio_bytes
+    else:
+        raise Exception(f"Failed to generate audio: {job}")
 
 def sanitize_response(response:Any) -> str:
     # Regex pattern to match anything between <...> and </...>

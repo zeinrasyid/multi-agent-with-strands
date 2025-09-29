@@ -1,11 +1,14 @@
-import os
+import os, io
 from telegram import Update
 from telegram.ext import (
     ApplicationBuilder, CommandHandler, MessageHandler,
     ContextTypes, filters
 )
 from agents.agents import web_agent
-from shared._helper import sanitize_response, content_block_telegram, logger
+from shared._helper import (
+    sanitize_response, content_block_telegram,
+    logger, is_audio_request, TTS_model
+)
 
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
 
@@ -23,23 +26,40 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     try:
         # pass
-        agent = web_agent(f"telegram_{user_id}")
+        agent = web_agent(session_id=f"telegram_{user_id}",username=username)
         response = agent(content)
         reply_text = sanitize_response(response)
         
         # split reply if needed
         max_len = 4000
         _len = len(reply_text)
-        if _len <= max_len:
-            await update.message.reply_text(reply_text)
-        else:
-            logger.info("Message too long, splitting into chunks...")
-            chunks = [reply_text[i:i+max_len] for i in range(0, _len, max_len)]
-            total_parts = len(chunks)
 
-            for idx, chunk in enumerate(chunks, start=1):
-                numbered_chunk = f"(Part {idx}/{total_parts})\n{chunk}"
-                await update.message.reply_text(numbered_chunk)
+        if is_audio_request(reply_text):
+            logger.info("Audio request detected, call TTS model...")
+            try:
+                audio_bytes = TTS_model(reply_text, f"{user_id}.opus")
+                await update.message.reply_voice(
+                    voice=io.BytesIO(audio_bytes),
+                    filename="reply.ogg"
+                )
+            except Exception as e:
+                logger.exception("Error saat memanggil TTS model")
+                await update.message.reply_text(f"Terjadi error: {str(e)}. Saya akan jawab dengan text saja ya.")
+                # return
+
+            # audio_file = response.message['content'][0]['audio']['source']['bytes']
+            # await update.message.reply_audio(audio_file)
+        else:
+            if _len <= max_len:
+                await update.message.reply_text(reply_text)
+            else:
+                logger.info("Message too long, splitting into chunks...")
+                chunks = [reply_text[i:i+max_len] for i in range(0, _len, max_len)]
+                total_parts = len(chunks)
+
+                for idx, chunk in enumerate(chunks, start=1):
+                    numbered_chunk = f"(Part {idx}/{total_parts})\n{chunk}"
+                    await update.message.reply_text(numbered_chunk)
     except Exception as e:
         logger.exception("Error saat memproses agent")
         await update.message.reply_text(f"Terjadi error: {str(e)}")
