@@ -1,5 +1,8 @@
 from strands import Agent
-from shared.utils_tools import load_instruction, google_search, session_manager, conv_manager, get_datetime
+from shared.utils_tools import (
+    load_instruction, google_search, session_manager,
+    conv_manager, get_datetime, custom_retrieve
+)
 from shared.utils_models import bedrock_model, openai_model, ollama_model
 from shared._helper import load_configs
 from botocore.exceptions import ClientError
@@ -42,7 +45,7 @@ def web_agent(session_id:str, username:str) -> Agent:
         model=bedrock_model(model_id=config["models"]["bedrock"]["anthropic"]["3.5_sonnet"]),
         session_manager=session_manager(session_id=session_id),
         system_prompt=(Template(load_instruction("web.txt")).substitute(username=username)),
-        tools=[google_search,get_datetime],
+        tools=[google_search,get_datetime,custom_retrieve],
         conversation_manager=conv_manager()
     )
 

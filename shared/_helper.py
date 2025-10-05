@@ -1,6 +1,6 @@
 from twilio.rest import Client
-import os, logging, re, yaml, requests, base64
-from typing import Any, Dict, List, Literal, Tuple
+import os, logging, re, yaml, requests, base64, re
+from typing import Any, Dict, List
 from requests.auth import HTTPBasicAuth
 from dotenv import load_dotenv
 from telegram import Update
@@ -153,6 +153,49 @@ def TTS_model(text:str, filename:str, audio_format:str = "opus") -> bytes:
         return audio_bytes
     else:
         raise Exception(f"Failed to generate audio: {job}")
+
+def split_and_merge_sentences(text: str, max_len: int = 280) -> list[str]:
+    # 1. Split per kalimat
+    sentences = re.split(r'(?<=[.!?:])\s+', text)
+    chunks, current = [], ""
+
+    # 2. Gabungkan kalimat sampai hampir max_len
+    for s in sentences:
+        # logger.info(f"Splitting sentence: {s}.\ntotal: {len(s)}")
+        # logger.info(f"Current sentence: {current}.\ntotal: {len(current)}")
+        if len(current) + len(s) + 1 <= max_len:
+            # logger.info(f"masuk if")
+            current += (" " if current else "") + s
+        else:
+            # logger.info(f"masuk else")
+            chunks.append(current.strip())
+            current = s
+    if current:
+        chunks.append(current.strip())
+
+    return chunks
+
+def clean_for_tts(text: str) -> str:
+    num_to_word = {
+        "1.": "Pertama,",
+        "2.": "Kedua,",
+        "3.": "Ketiga,",
+        "4.": "Keempat,",
+        "5.": "Kelima,",
+        "6.": "Keenam,",
+        "7.": "Ketujuh,",
+        "8.": "Kedelapan,",
+        "9.": "Kesembilan,",
+        "10.": "Kesepuluh,"
+    }
+    for num, word in num_to_word.items():
+        text = re.sub(rf"\b{re.escape(num)}\s*", f"{word} ", text)
+
+    text = re.sub(r"\s*\n\s*", " ", text)
+    text = re.sub(r"\s{2,}", " ", text)
+    text = text.replace("Jawab dengan audio.", "")
+
+    return text.strip()
 
 def sanitize_response(response:Any) -> str:
     # Regex pattern to match anything between <...> and </...>

@@ -1,11 +1,9 @@
 from strands.models.openai import OpenAIModel
 from strands.models.bedrock import BedrockModel
 from strands.models.ollama import OllamaModel
-import boto3, os, logging
+import boto3, os
 from dotenv import load_dotenv
 
-logging.basicConfig(format='[%(asctime)s] p%(process)s {%(filename)s:%(lineno)d} %(levelname)s - %(message)s', level=logging.INFO)
-logger = logging.getLogger(__name__)
 load_dotenv()
 
 def openai_model(model_id:str) -> OpenAIModel:

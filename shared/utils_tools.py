@@ -1,11 +1,9 @@
+import os, json, requests, boto3
 from strands import tool
 from strands.session.file_session_manager import FileSessionManager
 from strands.agent.conversation_manager import SummarizingConversationManager
-# from strands_tools import current_time
 from datetime import datetime
-import os, json, requests
-from typing import Any, List, Tuple, Dict, Literal
-# from zoneinfo import ZoneInfo
+from typing import List, Literal
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -14,13 +12,6 @@ load_dotenv()
 def get_datetime() -> str:
     now = datetime.now().strftime('%A, %d-%m-%Y %H:%M:%S')
     return f'today is {now}'
-
-# @tool
-# def current_time(tz: str = "Asia/Jakarta") -> str:
-#     """
-#     Return the current time in ISO 8601 format for the given IANA timezone.
-#     """
-#     return datetime.now(ZoneInfo(tz)).isoformat(timespec="seconds")
 
 def extract_search_results(response_data: str) -> List:
     """
@@ -110,13 +101,35 @@ def google_search(
     }
     response = requests.request("POST", url, headers=headers, data=payload)
     return response.text
-    # response_data = response.read().decode("utf-8")
-    # # response = json.loads(response.text)
-    # refereces = []
-    # for i in range(len(response['organic'])):
-    #     refereces.append(response['organic'][i]['link'])
 
-    # return response.text
+@tool(
+    name='custom_retrieve', description='tool to retrieve information from knowledge base.',
+    inputSchema={
+        "json": {
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": "The query to search in knowledge base."
+                }
+            },
+            "required": ["query"]
+        }
+    }
+)
+def custom_retrieve(query: str) -> str:
+    bedrock_agent = boto3.client('bedrock-agent-runtime', region_name=os.getenv("AWS_REGION"))
+    response = bedrock_agent.retrieve(
+        knowledgeBaseId=os.getenv("KB_ID"),
+        retrievalQuery={'text': query}
+    )
+    
+    # Process and return the retrieved results
+    results = []
+    for result in response.get('retrievalResults', []):
+        results.append(result['content']['text'])
+    
+    return '\n\n'.join(results)
 
 # =================== Instructions ===================
 def load_instruction(file_name: str, base_dir: str = "instructions") -> str:
@@ -152,6 +165,6 @@ def conv_manager() -> SummarizingConversationManager:
     Create a SummarizingConversationManager with specific configurations.
     """
     return SummarizingConversationManager(
-        summary_ratio=0.5,  # Summarize every 30% of the conversation
+        summary_ratio=0.3,  # Summarize every 30% of the conversation
         preserve_recent_messages=10  # Preserve the last 10 messages
     )
