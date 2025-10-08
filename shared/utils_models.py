@@ -1,12 +1,9 @@
 from strands.models.openai import OpenAIModel
 from strands.models.bedrock import BedrockModel
 from strands.models.ollama import OllamaModel
-from typing import Dict, Any
-import boto3, os, logging, yaml, re
+import boto3, os
 from dotenv import load_dotenv
 
-logging.basicConfig(format='[%(asctime)s] p%(process)s {%(filename)s:%(lineno)d} %(levelname)s - %(message)s', level=logging.INFO)
-logger = logging.getLogger(__name__)
 load_dotenv()
 
 def openai_model(model_id:str) -> OpenAIModel:
@@ -67,20 +64,3 @@ def ollama_model(model_id:str) -> OllamaModel:
         top_p=0.9
         )
     return model_ollama
-
-def load_configs(config_path:str) -> Dict:
-    with open(config_path, 'r') as f:
-        full_config = yaml.safe_load(f)
-    return full_config
-
-def sanitize_response(response:Any) -> str:
-    # Regex pattern to match anything between <...> and </...>
-    pattern = r'</?[\w]+>.*?</?[\w]+>'
-    clean = re.sub(pattern, '', response.message['content'][0]['text'])
-    # Convert **bold** → *bold*
-    clean = re.sub(r"\*\*(.*?)\*\*", r"*\1*", clean)
-    # Remove markdown links [text](url) → text: url
-    clean = re.sub(r"\[(.*?)\]\((.*?)\)", r"\1: \2", clean)
-    # Strip unsupported list bullets ("- " or numbered lists)
-    clean = re.sub(r"^\s*[-*]\s*", "- ", clean, flags=re.MULTILINE)
-    return clean

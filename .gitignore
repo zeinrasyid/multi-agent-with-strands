@@ -4,3 +4,12 @@
 **/__pycache__/
 **/.env
 **/sessions/
+**/audios/
+
+*test*
+!*/test*
+*stability*
+*whatsapp*
+*.png*
+*.json*
+*.webm*
