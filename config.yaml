@@ -8,6 +8,7 @@ models:
       3_sonnet: anthropic.claude-3-sonnet-20240229-v1:0
     amazon:
       nova_pro: amazon.nova-pro-v1:0
+      nova_lite: amazon.nova-lite-v1:0
   openai:
     gpt4o: gpt-4o-mini
   ollama:

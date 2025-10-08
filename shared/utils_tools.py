@@ -8,8 +8,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-@tool(name='get_datetime',description='tool to get current with format -> day_name, YYYY-MM-DD HH:MM:SS')
-def get_datetime() -> str:
+@tool(name='get_current_datetime',description='tool to get current with format -> day_name, YYYY-MM-DD HH:MM:SS')
+def get_current_datetime() -> str:
     now = datetime.now().strftime('%A, %d-%m-%Y %H:%M:%S')
     return f'today is {now}'
 
@@ -130,6 +130,81 @@ def custom_retrieve(query: str) -> str:
         results.append(result['content']['text'])
     
     return '\n\n'.join(results)
+
+@tool(
+    name='generate_image', description='tool to generate image from prompt.',
+    inputSchema={
+        "json": {
+            "type": "object",
+            "properties": {
+                "prompt": {
+                    "type": "string",
+                    "description": "The prompt for image generation."
+                },
+                "negative_prompt": {
+                    "type": "string",
+                    "description": "The negative prompt for image generation."
+                },
+                "style_present": {
+                    "type": "string",
+                    "enum": [
+                        "3d-model", "analog-film anime", "cinematic", "comic-book",
+                        "digital-art", "enhance", "fantasy-art", "isometric", "line-art",
+                        "low-poly", "modeling-compound", "neon-punk", "origami",
+                        "photographic", "pixel-art", "tile-texture", ""
+                    ],
+                    "description": "Style preset for image generation."
+                }
+            },
+            "required": ["prompt"]
+        }
+    }
+
+)
+def generate_image(
+    prompt:str, negative_prompt:str = '',
+    style_present: Literal[
+        '3d-model', 'analog-film anime', 'cinematic', 'comic-book',
+        'digital-art', 'enhance', 'fantasy-art', 'isometric', 'line-art',
+        'low-poly', 'modeling-compound', 'neon-punk', 'origami',
+        'photographic', 'pixel-art', 'tile-texture', ''
+    ] = ''
+) -> str:
+    bedrock = boto3.client(
+        'bedrock-runtime', region_name="us-west-2",
+        aws_access_key_id=os.getenv("AWS_ACCESS_KEY_ID"),
+        aws_secret_access_key=os.getenv("AWS_SECRET_ACCESS_KEY")
+    )
+
+    # Model ID for Stable Image Ultra
+    model_id = "stability.stable-image-ultra-v1:1"
+    # model_id = "stability.stable-image-core-v1:1"
+    # model_id = "stability.sd3-5-large-v1:0"
+
+    body = {
+        "prompt": prompt,
+        "mode": "text-to-image",
+        "output_format": "png",
+    }
+    if negative_prompt:
+        body["negative_prompt"] = negative_prompt
+    if style_present:
+        body["style_preset"] = style_present
+
+    try:
+        response = bedrock.invoke_model(
+            modelId=model_id,
+            body=json.dumps(body),
+            contentType="application/json",
+            accept="application/json"
+        )
+        result = json.loads(response["body"].read())
+        b64_data = result["images"][0]
+        return b64_data
+        # img_bytes = base64.b64decode(b64_data) -> kayanya ga perlu untuk dikirim ke agent
+
+    except Exception as e:
+        raise ValueError(f"Failed to generate image. error: {e}. Please try again.")
 
 # =================== Instructions ===================
 def load_instruction(file_name: str, base_dir: str = "instructions") -> str:
