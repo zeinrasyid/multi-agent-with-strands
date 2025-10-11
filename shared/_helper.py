@@ -1,6 +1,6 @@
 from twilio.rest import Client
 import os, logging, re, yaml, requests, base64, re
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 from requests.auth import HTTPBasicAuth
 from dotenv import load_dotenv
 from telegram import Update
@@ -128,6 +128,53 @@ def is_audio_request(text: str) -> bool:
     ]
 
     return any(phrase in text for phrase in trigger_phrases)
+
+def async_TTS_model(text:str, filename:str, audio_format:str = "opus") -> str:
+    url = "https://api.prosa.ai/v2/speech/tts"
+    api_key = os.getenv("PROSA_API")
+    payload = {
+        "config": {
+            "model": "tts-kinanti-gentle",
+            "wait": False,
+            "audio_format": audio_format
+        },
+        "request": {
+            "text": text
+        }
+    }
+    response = requests.post(url, json=payload, headers={
+        "x-api-key": api_key
+    })
+    job = response.json()
+    job_id = job["job_id"]
+    return job_id
+
+def query_tts_result(job_id: str) -> Optional[bytes]:
+    url = "https://api.prosa.ai/v2/speech/tts"
+    api_key = os.getenv("PROSA_API")
+    response = requests.get(url + "/" + job_id, headers={
+        "x-api-key": api_key
+    })
+
+    if response.status_code == 200:
+        job = response.json()
+
+        status = job["status"]
+
+        if status == "complete":
+            audio_bytes = base64.b64decode(job["result"]["data"])
+            return audio_bytes
+    return
+
+    # if job["status"] == "complete":
+    #     job_id = job["job_id"]
+    #     # audio_bytes = base64.b64decode(job["result"]["data"])
+    #     # with open(filename, "wb") as f:
+    #     #     f.write(audio)
+    #     return job_id
+    # else:
+    #     raise Exception(f"Failed to generate audio: {job}")
+
 
 def TTS_model(text:str, filename:str, audio_format:str = "opus") -> bytes:
     url = "https://api.prosa.ai/v2/speech/tts"

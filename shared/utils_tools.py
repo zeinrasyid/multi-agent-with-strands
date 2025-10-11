@@ -3,6 +3,7 @@ from strands import tool
 from strands.session.file_session_manager import FileSessionManager
 from strands.agent.conversation_manager import SummarizingConversationManager
 from datetime import datetime
+from random import choice
 from typing import List, Literal
 from dotenv import load_dotenv
 
@@ -22,6 +23,7 @@ def extract_search_results(response_data: str) -> List:
     for i in range(len(response['organic'])):
         refereces.append(response['organic'][i]['link'])
     return refereces
+
 
 @tool(
     name='google_search', description='tool to search in google using serper api',
@@ -102,6 +104,7 @@ def google_search(
     response = requests.request("POST", url, headers=headers, data=payload)
     return response.text
 
+
 @tool(
     name='custom_retrieve', description='tool to retrieve information from knowledge base.',
     inputSchema={
@@ -131,6 +134,7 @@ def custom_retrieve(query: str) -> str:
     
     return '\n\n'.join(results)
 
+
 @tool(
     name='generate_image', description='tool to generate image from prompt.',
     inputSchema={
@@ -159,7 +163,6 @@ def custom_retrieve(query: str) -> str:
             "required": ["prompt"]
         }
     }
-
 )
 def generate_image(
     prompt:str, negative_prompt:str = '',
@@ -205,6 +208,72 @@ def generate_image(
 
     except Exception as e:
         raise ValueError(f"Failed to generate image. error: {e}. Please try again.")
+
+
+@tool(
+    name='invoke_TTS', description='tool to convert text to speech.',
+    inputSchema={
+        "json": {
+            "type": "object",
+            "properties": {
+                "prompt": {
+                    "text": "string",
+                    "description": "The text to convert to speech."
+                },
+                "gender": {
+                    "type": "string",
+                    "enum": ["male", "female"],
+                    "description": "the gender of speech that will be generated."
+                },
+                "sync": {
+                    "type": "boolean",
+                    "description": "Indicates whether the API request should be processed synchronously (true) or asynchronously (false)."
+                }
+            },
+            "required": ["text"]
+        }
+    }
+)
+def invoke_TTS(
+    text: str, gender: Literal["male", "female"] = "female",
+    sync:bool = False
+) -> str:
+
+    voices = {
+        "male": [
+        "tts-dimas-formal", "tts-dimas-expressive", "tts-dimas-storyteller",
+        "tts-ghifari-professional", "tts-abimana-narrator",
+        ],
+        "female": [
+            "tts-ocha-gentle", "tts-kinanti-gentle", "tts-dini-soft"
+        ]
+    }
+    if gender == 'female':
+        model = choice(voices["female"])
+    else:
+        model = choice(voices["male"])
+
+    url = "https://api.prosa.ai/v2/speech/tts"
+    api_key = os.getenv("PROSA_API")
+    payload = {
+        "config": {
+            "model": model,
+            "wait": sync,
+            "audio_format": "opus"
+        },
+        "request": {
+            "text": text
+        }
+    }
+    try:
+        response = requests.post(url, json=payload, headers={
+            "x-api-key": api_key
+        })
+        job = response.json()
+        job_id = job["job_id"]
+        return job_id
+    except:
+        return ''
 
 # =================== Instructions ===================
 def load_instruction(file_name: str, base_dir: str = "instructions") -> str:
