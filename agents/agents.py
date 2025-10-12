@@ -3,7 +3,7 @@ from shared.utils_tools import (
     load_instruction, google_search, get_current_datetime, custom_retrieve
 )
 from shared.utils_models import bedrock_model, openai_model, ollama_model
-from shared._helper import load_configs, logger, sanitize_response_v2
+from shared._helper import load_configs, logger, sanitize_response
 # from botocore.exceptions import ClientError
 from typing import List, Literal
 
@@ -52,7 +52,7 @@ def web_agent(query:str) -> str:
             tools=[google_search]
         )
         response = agent(query)
-        clean = sanitize_response_v2(response=response,supervisor=False)
+        clean = sanitize_response(response=response,supervisor=False)
     except Exception as e:
         ValueError(f'Gagal memanggil Agent. Error: {e}')
     return clean
@@ -68,7 +68,7 @@ def time_agent(query:str) -> str:
             tools=[get_current_datetime]
         )
         response = agent(query)
-        clean = sanitize_response_v2(response=response,supervisor=False)
+        clean = sanitize_response(response=response,supervisor=False)
     except Exception as e:
         ValueError(f'Gagal memanggil Agent. Error: {e}')
     return clean
