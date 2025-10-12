@@ -20,7 +20,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # === Message Handler ===
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    content = await content_block_telegram(update)
+    content, multimodal = await content_block_telegram(update)
     user = update.message.from_user
     username = user.username
     user_id = user.id
@@ -28,7 +28,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # pass
 
     try:
-        agent = supervisor_agent(session_id=f"telegram_{user_id}",username=username)
+        agent = supervisor_agent(session_id=f"telegram_{user_id}",username=username,multimodal=multimodal)
         response = agent(content)
         response = sanitize_response_v2(response)
         await reply_telegram(update=update,agent_response=response)

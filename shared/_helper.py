@@ -1,6 +1,6 @@
 # from twilio.rest import Client
 import os, logging, re, yaml, requests, base64, re, json, io
-from typing import Any, Dict, List, Optional, Literal
+from typing import Any, Dict, List, Optional, Literal, Tuple
 # from requests.auth import HTTPBasicAuth
 from dotenv import load_dotenv
 from telegram import Update
@@ -46,7 +46,8 @@ async def reply_telegram(update:Update, agent_response:str, max_len:int = 4000) 
                     numbered_chunk = f"(Part {idx}/{total_parts})\n{chunk}"
                     await update.message.reply_text(numbered_chunk)
     elif modality == 'image':
-        pass #belum siapin untuk kirim image
+        await update.message.reply_text('contoh kirim image!')
+        # belum siapin untuk kirim image
     return
 
 def chunk_text(text:str, _len:int,max_len:int = 4000) -> List:
@@ -56,7 +57,7 @@ def chunk_text(text:str, _len:int,max_len:int = 4000) -> List:
 
 
 
-async def content_block_telegram(update:Update) -> List:
+async def content_block_telegram(update:Update, multimodal:bool = False) -> Tuple[List,bool]:
     text = update.message.text
     photo = update.message.photo
     # documents = update.message.document
@@ -75,6 +76,7 @@ async def content_block_telegram(update:Update) -> List:
         content.append(
             {"image": {"format": "jpeg", "source": {"bytes": bytes(photo_bytes)}}}
         )
+        multimodal = True
 
     # if documents:
     #     doc_file = await documents.get_file()
@@ -90,7 +92,7 @@ async def content_block_telegram(update:Update) -> List:
     #     aud_file = await audios.get_file()
     #     aud_bytes = await aud_file.download_as_bytearray()
     #     content.append({"audio": {"format": "mp3", "source": {"bytes": aud_bytes}}})
-    return content
+    return content, multimodal
 
 def query_tts_result(job_id: str) -> Optional[bytes]:
     url = "https://api.prosa.ai/v2/speech/tts"
