@@ -46,8 +46,15 @@ async def reply_telegram(update:Update, agent_response:str, max_len:int = 4000) 
                     numbered_chunk = f"(Part {idx}/{total_parts})\n{chunk}"
                     await update.message.reply_text(numbered_chunk)
     elif modality == 'image':
-        await update.message.reply_text('contoh kirim image!')
-        # belum siapin untuk kirim image
+        image_bytes = response.get("image_bytes")
+        if image_bytes:
+            await update.message.reply_photo(
+                photo=io.BytesIO(image_bytes),
+                filename="image.png",
+                caption="Here’s your generated image by AI 🐱"
+            )
+        else:
+            await update.message.reply_text('Maaf, terdapat error ketika mengirim image.')
     return
 
 def chunk_text(text:str, _len:int,max_len:int = 4000) -> List:
