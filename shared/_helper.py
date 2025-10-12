@@ -1,7 +1,7 @@
-from twilio.rest import Client
-import os, logging, re, yaml, requests, base64, re
-from typing import Any, Dict, List, Optional
-from requests.auth import HTTPBasicAuth
+# from twilio.rest import Client
+import os, logging, re, yaml, requests, base64, re, json, io
+from typing import Any, Dict, List, Optional, Literal
+# from requests.auth import HTTPBasicAuth
 from dotenv import load_dotenv
 from telegram import Update
 
@@ -10,78 +10,51 @@ load_dotenv()
 logging.basicConfig(format='[%(asctime)s] p%(process)s {%(filename)s:%(lineno)d} %(levelname)s - %(message)s', level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-account_sid = os.getenv("TWILIO_ACCOUNT_SID")
-auth_token = os.getenv("TWILIO_AUTH_TOKEN")
-twilio_client = Client(account_sid, auth_token)
+async def reply_telegram(update:Update, agent_response:str, max_len:int = 4000) -> None:
+    response = json.loads(agent_response)
+    modality = response.get('modality_answer')
+    text = response.get('text')
 
-def send_whatsapp_message(to:str, body:str) -> None:
-    max_len = 1500
-    # Split into chunks of <= 1500
-    if len(body) <= max_len:
-        twilio_client.messages.create(
-            from_="whatsapp:+14155238886",
-            to=to,
-            body=body
-        )
-    else:
-        logger.info("Message too long, splitting into chunks...")
-        chunks = [body[i:i+max_len] for i in range(0, len(body), max_len)]
-        total_parts = len(chunks)
-
-        for idx, chunk in enumerate(chunks, start=1):
-            numbered_chunk = f"(Part {idx}/{total_parts})\n{chunk}"
-            twilio_client.messages.create(
-                from_="whatsapp:+14155238886",  # Twilio sandbox number
-                to=to,
-                body=numbered_chunk
+    if modality == 'text':
+        _len = len(text)
+        if _len <= max_len:
+            await update.message.reply_text(text)
+        else:
+            chunks = chunk_text(text,_len)
+            total_parts = len(chunks)
+            for idx, chunk in enumerate(chunks, start=1):
+                numbered_chunk = f"(Part {idx}/{total_parts})\n{chunk}"
+                await update.message.reply_text(numbered_chunk)
+    elif modality == 'audio':
+        job_id = response.get('TTS_request_id')
+        audio_bytes = query_tts_result(job_id)
+        if audio_bytes:
+            await update.message.reply_voice(
+                voice=io.BytesIO(audio_bytes),
+                filename="voice_AI.ogg"
             )
+            # if want to send audio by attachment, using reply_audio
+        else:
+            await update.message.reply_text('Maaf, terdapat error ketika mengirim audio. Saya kirim pake text dulu ya!')
+            _len = len(text)
+            if _len <= max_len:
+                await update.message.reply_text(text)
+            else:
+                chunks = chunk_text(text,_len)
+                total_parts = len(chunks)
+                for idx, chunk in enumerate(chunks, start=1):
+                    numbered_chunk = f"(Part {idx}/{total_parts})\n{chunk}"
+                    await update.message.reply_text(numbered_chunk)
+    elif modality == 'image':
+        pass #belum siapin untuk kirim image
+    return
 
-def download_media(media_url:str, media_type:str) -> bytes:
-    resp = requests.get(
-        media_url,
-        auth=HTTPBasicAuth(account_sid or '', auth_token or '')
-    )
-    if resp.status_code == 200:
-        return resp.content
-    else:
-        raise Exception(f"Failed to download media: {resp.status_code} {resp.text}")
+def chunk_text(text:str, _len:int,max_len:int = 4000) -> List:
+    logger.info("Message too long, splitting into chunks...")
+    chunks = [text[i:i+max_len] for i in range(0, _len, max_len)]
+    return chunks
 
-def prepare_content_block(message:str, num_media:int, medias:Dict) -> List:
-    content: List[Any] = [{"text": message}]
-    if num_media == 0:
-        return content
-    else:
-        for i in range(max(num_media,3)):
-            media_url = medias.get(f"MediaUrl{i}","")
-            media_type = medias.get(f"MediaContentType{i}","")
-            try:
-                media_bytes = download_media(media_url, media_type)
-                if 'image' in media_type:
-                    content.append({"image": {"format": "jpeg", "source": {"bytes": media_bytes}}})
-                elif 'video' in media_type:
-                    content.append({"video": {"format": "mp4", "source": {"bytes": media_bytes}}})
-                elif 'audio' in media_type:
-                    content.append({"audio": {"format": "mp3", "source": {"bytes": media_bytes}}})
-                else:
-                    logger.info(f"Unsupported media type: {media_type}")
-            except:
-                logger.info(f"Failed to download media: {media_url}")
-                pass
-        return content
 
-# def split_message(
-#         body:str,
-#         channel:Literal["telegram", "whatsapp"] = "telegram",
-#         max_len:Literal[4000, 1500] = 4000
-# ) -> Tuple[List[str],int]:
-#     if channel == "whatsapp":
-#         max_len = 1500
-#     if len(body) > max_len:
-#         logger.info("Message too long, splitting into chunks...")
-#         chunks = [body[i:i+max_len] for i in range(0, len(body), max_len)]
-#         total_parts = len(chunks)
-#         return chunks, total_parts
-#     return [body], 1
 
 async def content_block_telegram(update:Update) -> List:
     text = update.message.text
@@ -119,36 +92,6 @@ async def content_block_telegram(update:Update) -> List:
     #     content.append({"audio": {"format": "mp3", "source": {"bytes": aud_bytes}}})
     return content
 
-def is_audio_request(text: str) -> bool:
-    text = text.lower()
-
-    # daftar frasa yang menunjukkan PERMINTAAN audio
-    trigger_phrases = [
-        "jawab dengan audio"
-    ]
-
-    return any(phrase in text for phrase in trigger_phrases)
-
-def async_TTS_model(text:str, filename:str, audio_format:str = "opus") -> str:
-    url = "https://api.prosa.ai/v2/speech/tts"
-    api_key = os.getenv("PROSA_API")
-    payload = {
-        "config": {
-            "model": "tts-kinanti-gentle",
-            "wait": False,
-            "audio_format": audio_format
-        },
-        "request": {
-            "text": text
-        }
-    }
-    response = requests.post(url, json=payload, headers={
-        "x-api-key": api_key
-    })
-    job = response.json()
-    job_id = job["job_id"]
-    return job_id
-
 def query_tts_result(job_id: str) -> Optional[bytes]:
     url = "https://api.prosa.ai/v2/speech/tts"
     api_key = os.getenv("PROSA_API")
@@ -174,6 +117,137 @@ def query_tts_result(job_id: str) -> Optional[bytes]:
     #     return job_id
     # else:
     #     raise Exception(f"Failed to generate audio: {job}")
+
+def sanitize_response_v2(response:Any) -> str:
+    # only take between {}
+    clean = re.search(r'{.*}', response.message['content'][0]['text'], re.DOTALL).group(0)
+    clean = re.sub(
+      r'("text":\s*")(.*?)(")',
+      lambda m: m.group(1) + m.group(2).replace("\n", "\\\\n") + m.group(3),
+      clean,
+      flags=re.DOTALL
+    )
+    return clean
+
+def load_configs(config_path:str) -> Dict:
+    with open(config_path, 'r') as f:
+        full_config = yaml.safe_load(f)
+    return full_config
+
+
+
+
+
+
+
+
+
+
+
+# ======================== UNUSED ========================
+
+# account_sid = os.getenv("TWILIO_ACCOUNT_SID")
+# auth_token = os.getenv("TWILIO_AUTH_TOKEN")
+# twilio_client = Client(account_sid, auth_token)
+
+# def send_whatsapp_message(to:str, body:str) -> None:
+#     max_len = 1500
+#     # Split into chunks of <= 1500
+#     if len(body) <= max_len:
+#         twilio_client.messages.create(
+#             from_="whatsapp:+14155238886",
+#             to=to,
+#             body=body
+#         )
+#     else:
+#         logger.info("Message too long, splitting into chunks...")
+#         chunks = [body[i:i+max_len] for i in range(0, len(body), max_len)]
+#         total_parts = len(chunks)
+
+#         for idx, chunk in enumerate(chunks, start=1):
+#             numbered_chunk = f"(Part {idx}/{total_parts})\n{chunk}"
+#             twilio_client.messages.create(
+#                 from_="whatsapp:+14155238886",  # Twilio sandbox number
+#                 to=to,
+#                 body=numbered_chunk
+#             )
+
+# def download_media(media_url:str, media_type:str) -> bytes:
+#     resp = requests.get(
+#         media_url,
+#         auth=HTTPBasicAuth(account_sid or '', auth_token or '')
+#     )
+#     if resp.status_code == 200:
+#         return resp.content
+#     else:
+#         raise Exception(f"Failed to download media: {resp.status_code} {resp.text}")
+
+# def prepare_content_block(message:str, num_media:int, medias:Dict) -> List:
+#     content: List[Any] = [{"text": message}]
+#     if num_media == 0:
+#         return content
+#     else:
+#         for i in range(max(num_media,3)):
+#             media_url = medias.get(f"MediaUrl{i}","")
+#             media_type = medias.get(f"MediaContentType{i}","")
+#             try:
+#                 media_bytes = download_media(media_url, media_type)
+#                 if 'image' in media_type:
+#                     content.append({"image": {"format": "jpeg", "source": {"bytes": media_bytes}}})
+#                 elif 'video' in media_type:
+#                     content.append({"video": {"format": "mp4", "source": {"bytes": media_bytes}}})
+#                 elif 'audio' in media_type:
+#                     content.append({"audio": {"format": "mp3", "source": {"bytes": media_bytes}}})
+#                 else:
+#                     logger.info(f"Unsupported media type: {media_type}")
+#             except:
+#                 logger.info(f"Failed to download media: {media_url}")
+#                 pass
+#         return content
+
+# def split_message(
+#         body:str,
+#         channel:Literal["telegram", "whatsapp"] = "telegram",
+#         max_len:Literal[4000, 1500] = 4000
+# ) -> Tuple[List[str],int]:
+#     if channel == "whatsapp":
+#         max_len = 1500
+#     if len(body) > max_len:
+#         logger.info("Message too long, splitting into chunks...")
+#         chunks = [body[i:i+max_len] for i in range(0, len(body), max_len)]
+#         total_parts = len(chunks)
+#         return chunks, total_parts
+#     return [body], 1
+
+def is_audio_request(text: str) -> bool:
+    text = text.lower()
+
+    # daftar frasa yang menunjukkan PERMINTAAN audio
+    trigger_phrases = [
+        "jawab dengan audio"
+    ]
+
+    return any(phrase in text for phrase in trigger_phrases)
+
+# def async_TTS_model(text:str, filename:str, audio_format:str = "opus") -> str:
+#     url = "https://api.prosa.ai/v2/speech/tts"
+#     api_key = os.getenv("PROSA_API")
+#     payload = {
+#         "config": {
+#             "model": "tts-kinanti-gentle",
+#             "wait": False,
+#             "audio_format": audio_format
+#         },
+#         "request": {
+#             "text": text
+#         }
+#     }
+#     response = requests.post(url, json=payload, headers={
+#         "x-api-key": api_key
+#     })
+#     job = response.json()
+#     job_id = job["job_id"]
+#     return job_id
 
 
 def TTS_model(text:str, filename:str, audio_format:str = "opus") -> bytes:
@@ -254,9 +328,4 @@ def sanitize_response(response:Any) -> str:
     clean = re.sub(r"\[(.*?)\]\((.*?)\)", r"\1: \2", clean)
     # Strip unsupported list bullets ("- " or numbered lists)
     clean = re.sub(r"^\s*[-*]\s*", "- ", clean, flags=re.MULTILINE)
-    return clean
-
-def load_configs(config_path:str) -> Dict:
-    with open(config_path, 'r') as f:
-        full_config = yaml.safe_load(f)
-    return full_config
+    return clean.strip()

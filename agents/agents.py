@@ -1,8 +1,8 @@
-from strands import Agent
+from strands import Agent, tool
 from shared.utils_tools import (
     load_instruction, google_search, session_manager,
     conv_manager, get_current_datetime, custom_retrieve,
-    generate_image
+    generate_image, invoke_TTS
 )
 from shared.utils_models import bedrock_model, openai_model, ollama_model
 from shared._helper import load_configs
@@ -30,10 +30,11 @@ def supervisor_agent(session_id:str, username:str) -> Agent:
         model=bedrock_model(model_id=config["models"]["bedrock"]["anthropic"]["3_haiku"]),
         session_manager=session_manager(session_id=session_id),
         system_prompt=(Template(load_instruction("supervisor.txt")).substitute(username=username)),
-        tools=[web_agent,time_agent,generate_image],
+        tools=[web_agent,time_agent,generate_image,invoke_TTS],
         conversation_manager=conv_manager()
     )
 
+@tool
 def web_agent() -> Agent:
     return Agent(
         agent_id="web_agent",
@@ -42,6 +43,7 @@ def web_agent() -> Agent:
         tools=[google_search]
     )
 
+@tool
 def time_agent() -> Agent:
     return Agent(
         agent_id="time_agent",

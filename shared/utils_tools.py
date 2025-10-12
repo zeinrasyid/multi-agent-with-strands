@@ -173,41 +173,43 @@ def generate_image(
         'photographic', 'pixel-art', 'tile-texture', ''
     ] = ''
 ) -> str:
-    bedrock = boto3.client(
-        'bedrock-runtime', region_name="us-west-2",
-        aws_access_key_id=os.getenv("AWS_ACCESS_KEY_ID"),
-        aws_secret_access_key=os.getenv("AWS_SECRET_ACCESS_KEY")
-    )
+    return 'generated-image bytes'
 
-    # Model ID for Stable Image Ultra
-    model_id = "stability.stable-image-ultra-v1:1"
-    # model_id = "stability.stable-image-core-v1:1"
-    # model_id = "stability.sd3-5-large-v1:0"
+    # bedrock = boto3.client(
+    #     'bedrock-runtime', region_name="us-west-2",
+    #     aws_access_key_id=os.getenv("AWS_ACCESS_KEY_ID"),
+    #     aws_secret_access_key=os.getenv("AWS_SECRET_ACCESS_KEY")
+    # )
 
-    body = {
-        "prompt": prompt,
-        "mode": "text-to-image",
-        "output_format": "png",
-    }
-    if negative_prompt:
-        body["negative_prompt"] = negative_prompt
-    if style_present:
-        body["style_preset"] = style_present
+    # # Model ID for Stable Image Ultra
+    # model_id = "stability.stable-image-ultra-v1:1"
+    # # model_id = "stability.stable-image-core-v1:1"
+    # # model_id = "stability.sd3-5-large-v1:0"
 
-    try:
-        response = bedrock.invoke_model(
-            modelId=model_id,
-            body=json.dumps(body),
-            contentType="application/json",
-            accept="application/json"
-        )
-        result = json.loads(response["body"].read())
-        b64_data = result["images"][0]
-        return b64_data
-        # img_bytes = base64.b64decode(b64_data) -> kayanya ga perlu untuk dikirim ke agent
+    # body = {
+    #     "prompt": prompt,
+    #     "mode": "text-to-image",
+    #     "output_format": "png",
+    # }
+    # if negative_prompt:
+    #     body["negative_prompt"] = negative_prompt
+    # if style_present:
+    #     body["style_preset"] = style_present
 
-    except Exception as e:
-        raise ValueError(f"Failed to generate image. error: {e}. Please try again.")
+    # try:
+    #     response = bedrock.invoke_model(
+    #         modelId=model_id,
+    #         body=json.dumps(body),
+    #         contentType="application/json",
+    #         accept="application/json"
+    #     )
+    #     result = json.loads(response["body"].read())
+    #     b64_data = result["images"][0]
+    #     return b64_data
+    #     # img_bytes = base64.b64decode(b64_data) -> kayanya ga perlu untuk dikirim ke agent
+
+    # except Exception as e:
+    #     raise ValueError(f"Failed to generate image. error: {e}. Please try again.")
 
 
 @tool(
@@ -216,7 +218,7 @@ def generate_image(
         "json": {
             "type": "object",
             "properties": {
-                "prompt": {
+                "text": {
                     "text": "string",
                     "description": "The text to convert to speech."
                 },
@@ -227,7 +229,7 @@ def generate_image(
                 },
                 "sync": {
                     "type": "boolean",
-                    "description": "Indicates whether the API request should be processed synchronously (true) or asynchronously (false)."
+                    "description": "Indicates whether the API request should be processed synchronously (true) or asynchronously (false). Defaul set to False"
                 }
             },
             "required": ["text"]
@@ -238,42 +240,42 @@ def invoke_TTS(
     text: str, gender: Literal["male", "female"] = "female",
     sync:bool = False
 ) -> str:
+    return '068e9e15-09d2-7e20-8000-9ecf430e30c6'
+    # voices = {
+    #     "male": [
+    #     "tts-dimas-formal", "tts-dimas-expressive", "tts-dimas-storyteller",
+    #     "tts-ghifari-professional", "tts-abimana-narrator",
+    #     ],
+    #     "female": [
+    #         "tts-ocha-gentle", "tts-kinanti-gentle", "tts-dini-soft"
+    #     ]
+    # }
+    # if gender == 'female':
+    #     model = choice(voices["female"])
+    # else:
+    #     model = choice(voices["male"])
 
-    voices = {
-        "male": [
-        "tts-dimas-formal", "tts-dimas-expressive", "tts-dimas-storyteller",
-        "tts-ghifari-professional", "tts-abimana-narrator",
-        ],
-        "female": [
-            "tts-ocha-gentle", "tts-kinanti-gentle", "tts-dini-soft"
-        ]
-    }
-    if gender == 'female':
-        model = choice(voices["female"])
-    else:
-        model = choice(voices["male"])
-
-    url = "https://api.prosa.ai/v2/speech/tts"
-    api_key = os.getenv("PROSA_API")
-    payload = {
-        "config": {
-            "model": model,
-            "wait": sync,
-            "audio_format": "opus"
-        },
-        "request": {
-            "text": text
-        }
-    }
-    try:
-        response = requests.post(url, json=payload, headers={
-            "x-api-key": api_key
-        })
-        job = response.json()
-        job_id = job["job_id"]
-        return job_id
-    except:
-        return ''
+    # url = "https://api.prosa.ai/v2/speech/tts"
+    # api_key = os.getenv("PROSA_API")
+    # payload = {
+    #     "config": {
+    #         "model": model,
+    #         "wait": sync,
+    #         "audio_format": "opus"
+    #     },
+    #     "request": {
+    #         "text": text
+    #     }
+    # }
+    # try:
+    #     response = requests.post(url, json=payload, headers={
+    #         "x-api-key": api_key
+    #     })
+    #     job = response.json()
+    #     job_id = job["job_id"]
+    #     return job_id
+    # except:
+    #     return ''
 
 # =================== Instructions ===================
 def load_instruction(file_name: str, base_dir: str = "instructions") -> str:
@@ -310,5 +312,5 @@ def conv_manager() -> SummarizingConversationManager:
     """
     return SummarizingConversationManager(
         summary_ratio=0.3,  # Summarize every 30% of the conversation
-        preserve_recent_messages=10  # Preserve the last 10 messages
+        preserve_recent_messages=20  # Preserve the last 20 messages
     )
