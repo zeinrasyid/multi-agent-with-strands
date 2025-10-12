@@ -120,16 +120,23 @@ def query_tts_result(job_id: str) -> Optional[bytes]:
     # else:
     #     raise Exception(f"Failed to generate audio: {job}")
 
-def sanitize_response_v2(response:Any) -> str:
-    # only take between {}
-    clean = re.search(r'{.*}', response.message['content'][0]['text'], re.DOTALL).group(0)
-    clean = re.sub(
-      r'("text":\s*")(.*?)(")',
-      lambda m: m.group(1) + m.group(2).replace("\n", "\\\\n") + m.group(3),
-      clean,
-      flags=re.DOTALL
-    )
-    return clean
+def sanitize_response_v2(response:Any, supervisor:bool = True) -> str:
+    raw = response.message['content'][0]['text']
+    if supervisor:
+        # only take between {}
+        clean = re.search(r'{.*}', raw, re.DOTALL).group(0)
+        clean = re.sub(
+        r'("text":\s*")(.*?)(")',
+        lambda m: m.group(1) + m.group(2).replace("\n", "\\\\n") + m.group(3),
+        clean,
+        flags=re.DOTALL
+        )
+    else:
+        # Regex pattern to match anything between <...> and </...>
+        # pattern = r'</?[\w]+>.*?</?[\w]+>'
+        clean = re.sub(r'<[^>]+>.*?</[^>]+>', '', raw, flags=re.DOTALL)
+        logger.info('clean <think>')
+    return clean.strip()
 
 def load_configs(config_path:str) -> Dict:
     with open(config_path, 'r') as f:

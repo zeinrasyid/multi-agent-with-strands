@@ -5,9 +5,10 @@ from shared.utils_tools import (
     generate_image, invoke_TTS
 )
 from shared.utils_models import bedrock_model, openai_model, ollama_model
-from shared._helper import load_configs
+from shared._helper import load_configs, logger, sanitize_response_v2
 from botocore.exceptions import ClientError
 from string import Template
+from typing import List, Literal
 
 config = load_configs('config.yaml')
 
@@ -25,11 +26,11 @@ config = load_configs('config.yaml')
 #             raise  # re-raise other errors
 
 def supervisor_agent(session_id:str, username:str, multimodal:bool = False) -> Agent:
+
     if multimodal:
         model_id = config["models"]["bedrock"]["anthropic"]["3.7_sonnet"]
     else:
         model_id = config["models"]["bedrock"]["anthropic"]["3.5_haiku"]
-
     return Agent(
         agent_id="supervisor_agent",
         model=bedrock_model(model_id=model_id),
@@ -39,35 +40,55 @@ def supervisor_agent(session_id:str, username:str, multimodal:bool = False) -> A
         conversation_manager=conv_manager()
     )
 
-@tool
-def web_agent() -> Agent:
+def create_specialized_agent(
+    agent_name:str, provider:Literal['bedrock', 'ollama', 'openai'],
+    model_id:str, instruction_file_path:str, tools:List
+) -> Agent:
+
+    if provider == 'bedrock':
+        model = bedrock_model(model_id=model_id)
+    elif provider == 'ollama':
+        model = ollama_model(model_id=model_id)
+    else:
+        model = openai_model(model_id=model_id)
     return Agent(
-        agent_id="web_agent",
-        model=bedrock_model(model_id=config["models"]["bedrock"]["amazon"]["nova_pro"]),
-        system_prompt=(load_instruction("web.txt")),
-        tools=[google_search]
+        agent_id=agent_name,
+        model=model,
+        system_prompt=(load_instruction(instruction_file_path)),
+        tools=tools
     )
 
 @tool
-def time_agent() -> Agent:
-    return Agent(
-        agent_id="time_agent",
-        model=bedrock_model(model_id=config["models"]["bedrock"]["amazon"]["nova_lite"]),
-        # model=ollama_model(model_id=config["models"]["ollama"]["qwen"]["v3"]),
-        system_prompt=(load_instruction("time.txt")),
-        tools=[get_current_datetime]
-    )
+def web_agent(query:str) -> str:
+    logger.info('Route to google_specialist')
+    try:
+        agent = create_specialized_agent(
+            agent_name='web_agent', provider='bedrock',
+            model_id=config["models"]["bedrock"]["amazon"]["nova_pro"],
+            instruction_file_path='web.txt',
+            tools=[google_search]
+        )
+        response = agent(query)
+        clean = sanitize_response_v2(response=response,supervisor=False)
+    except Exception as e:
+        ValueError(f'Gagal memanggil Agent. Error: {e}')
+    return clean
 
-def modality_manager() -> Agent:
-    return Agent(
-        agent_id="modality_manager",
-        model=bedrock_model(model_id=config["models"]["bedrock"]["anthropic"]["3_haiku"]),
-        system_prompt=(load_instruction("modality_manager.txt")),
-        # tools=[send_audio,send_image,send_text]
-    )
-
-
-
+@tool
+def time_agent(query:str) -> str:
+    logger.info('Route to time_specialist')
+    try:
+        agent = create_specialized_agent(
+            agent_name='time_agent', provider='ollama',
+            model_id=config["models"]["ollama"]["qwen"]["v3"],
+            instruction_file_path='time.txt',
+            tools=[get_current_datetime]
+        )
+        response = agent(query)
+        clean = sanitize_response_v2(response=response,supervisor=False)
+    except Exception as e:
+        ValueError(f'Gagal memanggil Agent. Error: {e}')
+    return clean
 
 # ======================================================================================================================
 

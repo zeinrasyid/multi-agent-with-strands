@@ -9,10 +9,15 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-@tool(name='get_current_datetime',description='tool to get current with format -> day_name, YYYY-MM-DD HH:MM:SS')
+@tool(
+    name='get_current_datetime',
+    description="tool that returns a sentence with the current date and time, formatted as '%A, %d %B %Y %H:%M:%S'"
+)
 def get_current_datetime() -> str:
-    now = datetime.now().strftime('%A, %d-%m-%Y %H:%M:%S')
+    now = datetime.now().strftime('%A, %d %B %Y %H:%M:%S')
     return f'today is {now}'
+
+
 
 def extract_search_results(response_data: str) -> List:
     """
