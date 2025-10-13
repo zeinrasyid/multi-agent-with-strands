@@ -1,9 +1,10 @@
 # from twilio.rest import Client
-import os, logging, re, yaml, requests, base64, re, json, io
-from typing import Any, Dict, List, Optional, Literal, Tuple
+import os, logging, re, yaml, requests, base64, re, json, io, base64
+from typing import Any, Dict, List, Optional, Tuple
 # from requests.auth import HTTPBasicAuth
 from dotenv import load_dotenv
 from telegram import Update
+from time import sleep
 
 load_dotenv()
 
@@ -26,16 +27,22 @@ async def reply_telegram(update:Update, agent_response:str, max_len:int = 4000) 
                 numbered_chunk = f"(Part {idx}/{total_parts})\n{chunk}"
                 await update.message.reply_text(numbered_chunk)
     elif modality == 'audio':
-        job_id = response.get('TTS_request_id')
-        audio_bytes = query_tts_result(job_id)
-        if audio_bytes:
-            await update.message.reply_voice(
-                voice=io.BytesIO(audio_bytes),
-                filename="voice_AI.ogg"
-            )
-            # if want to send audio by attachment, using reply_audio
-        else:
-            await update.message.reply_text('Maaf, terdapat error ketika mengirim audio. Saya kirim pake text dulu ya!')
+        try:
+            job_id = response.get('TTS_request_id')
+            for i in range(12):
+                audio_bytes = query_tts_result(job_id)
+                if audio_bytes:
+                    await update.message.reply_voice(
+                        voice=io.BytesIO(audio_bytes),
+                        filename="voice_AI.ogg"
+                    )
+                    # if want to send audio by attachment, using reply_audio
+                    break
+                else:
+                    await update.message.reply_text('Audio masih proses 🥳, tunggu 10 detik lagi yaa ⏳.')
+                    sleep(10)
+        except:
+            await update.message.reply_text('Maaf, terdapat error ketika mengirim audio 🥲. Saya kirim pake text dulu ya!')
             _len = len(text)
             if _len <= max_len:
                 await update.message.reply_text(text)
@@ -46,8 +53,16 @@ async def reply_telegram(update:Update, agent_response:str, max_len:int = 4000) 
                     numbered_chunk = f"(Part {idx}/{total_parts})\n{chunk}"
                     await update.message.reply_text(numbered_chunk)
     elif modality == 'image':
-        await update.message.reply_text('contoh kirim image!')
-        # belum siapin untuk kirim image
+        image_path = response.get("image_path")
+        image_bytes = load_image(image_path)
+        if image_bytes:
+            await update.message.reply_photo(
+                photo=io.BytesIO(image_bytes),
+                filename="image.png",
+                caption="Here’s your generated image by AI 😁"
+            )
+        else:
+            await update.message.reply_text('Maaf, terdapat error ketika mengirim image 🥲.')
     return
 
 def chunk_text(text:str, _len:int,max_len:int = 4000) -> List:
@@ -55,14 +70,9 @@ def chunk_text(text:str, _len:int,max_len:int = 4000) -> List:
     chunks = [text[i:i+max_len] for i in range(0, _len, max_len)]
     return chunks
 
-
-
 async def content_block_telegram(update:Update, multimodal:bool = False) -> Tuple[List,bool]:
     text = update.message.text
     photo = update.message.photo
-    # documents = update.message.document
-    # videos = update.message.video
-    # audios = update.message.audio
 
     content = []
     if text:
@@ -77,21 +87,6 @@ async def content_block_telegram(update:Update, multimodal:bool = False) -> Tupl
             {"image": {"format": "jpeg", "source": {"bytes": bytes(photo_bytes)}}}
         )
         multimodal = True
-
-    # if documents:
-    #     doc_file = await documents.get_file()
-    #     doc_bytes = await doc_file.download_as_bytearray()
-    #     content.append({"file": {"filename": documents.file_name, "bytes": doc_bytes}})
-
-    # if videos:
-    #     vid_file = await videos.get_file()
-    #     vid_bytes = await vid_file.download_as_bytearray()
-    #     content.append({"video": {"format": "mp4", "source": {"bytes": vid_bytes}}})
-
-    # if audios:
-    #     aud_file = await audios.get_file()
-    #     aud_bytes = await aud_file.download_as_bytearray()
-    #     content.append({"audio": {"format": "mp3", "source": {"bytes": aud_bytes}}})
     return content, multimodal
 
 def query_tts_result(job_id: str) -> Optional[bytes]:
@@ -101,26 +96,19 @@ def query_tts_result(job_id: str) -> Optional[bytes]:
         "x-api-key": api_key
     })
 
+    job = response.json()
     if response.status_code == 200:
-        job = response.json()
-
         status = job["status"]
-
         if status == "complete":
             audio_bytes = base64.b64decode(job["result"]["data"])
             return audio_bytes
-    return
+        else:
+            logger.info("TTS conversion is still working...")
+            return
+    else:
+        raise ValueError(f"Error found: {job}")
 
-    # if job["status"] == "complete":
-    #     job_id = job["job_id"]
-    #     # audio_bytes = base64.b64decode(job["result"]["data"])
-    #     # with open(filename, "wb") as f:
-    #     #     f.write(audio)
-    #     return job_id
-    # else:
-    #     raise Exception(f"Failed to generate audio: {job}")
-
-def sanitize_response_v2(response:Any, supervisor:bool = True) -> str:
+def sanitize_response(response:Any, supervisor:bool = True) -> str:
     raw = response.message['content'][0]['text']
     if supervisor:
         # only take between {}
@@ -142,6 +130,11 @@ def load_configs(config_path:str) -> Dict:
     with open(config_path, 'r') as f:
         full_config = yaml.safe_load(f)
     return full_config
+
+def load_image(filename:str) -> bytes:
+    with open(filename, "rb") as f:
+        image_bytes = f.read()
+    return image_bytes
 
 
 
@@ -228,15 +221,15 @@ def load_configs(config_path:str) -> Dict:
 #         return chunks, total_parts
 #     return [body], 1
 
-def is_audio_request(text: str) -> bool:
-    text = text.lower()
+# def is_audio_request(text: str) -> bool:
+#     text = text.lower()
 
-    # daftar frasa yang menunjukkan PERMINTAAN audio
-    trigger_phrases = [
-        "jawab dengan audio"
-    ]
+#     # daftar frasa yang menunjukkan PERMINTAAN audio
+#     trigger_phrases = [
+#         "jawab dengan audio"
+#     ]
 
-    return any(phrase in text for phrase in trigger_phrases)
+#     return any(phrase in text for phrase in trigger_phrases)
 
 # def async_TTS_model(text:str, filename:str, audio_format:str = "opus") -> str:
 #     url = "https://api.prosa.ai/v2/speech/tts"
@@ -259,82 +252,57 @@ def is_audio_request(text: str) -> bool:
 #     return job_id
 
 
-def TTS_model(text:str, filename:str, audio_format:str = "opus") -> bytes:
-    url = "https://api.prosa.ai/v2/speech/tts"
-    api_key = os.getenv("PROSA_API")
-    payload = {
-        "config": {
-            "model": "tts-kinanti-gentle",
-            "wait": True,  # Blocks the request until the execution is finished
-            "audio_format": audio_format
-        },
-        "request": {
-            "text": text
-        }
-    }
-    response = requests.post(url, json=payload, headers={
-        "x-api-key": api_key
-    })
-    job = response.json()
-    if job["status"] == "complete":
-        audio_bytes = base64.b64decode(job["result"]["data"])
-        # with open(filename, "wb") as f:
-        #     f.write(audio)
-        return audio_bytes
-    else:
-        raise Exception(f"Failed to generate audio: {job}")
+# def split_and_merge_sentences(text: str, max_len: int = 280) -> list[str]:
+#     # 1. Split per kalimat
+#     sentences = re.split(r'(?<=[.!?:])\s+', text)
+#     chunks, current = [], ""
 
-def split_and_merge_sentences(text: str, max_len: int = 280) -> list[str]:
-    # 1. Split per kalimat
-    sentences = re.split(r'(?<=[.!?:])\s+', text)
-    chunks, current = [], ""
+#     # 2. Gabungkan kalimat sampai hampir max_len
+#     for s in sentences:
+#         # logger.info(f"Splitting sentence: {s}.\ntotal: {len(s)}")
+#         # logger.info(f"Current sentence: {current}.\ntotal: {len(current)}")
+#         if len(current) + len(s) + 1 <= max_len:
+#             # logger.info(f"masuk if")
+#             current += (" " if current else "") + s
+#         else:
+#             # logger.info(f"masuk else")
+#             chunks.append(current.strip())
+#             current = s
+#     if current:
+#         chunks.append(current.strip())
 
-    # 2. Gabungkan kalimat sampai hampir max_len
-    for s in sentences:
-        # logger.info(f"Splitting sentence: {s}.\ntotal: {len(s)}")
-        # logger.info(f"Current sentence: {current}.\ntotal: {len(current)}")
-        if len(current) + len(s) + 1 <= max_len:
-            # logger.info(f"masuk if")
-            current += (" " if current else "") + s
-        else:
-            # logger.info(f"masuk else")
-            chunks.append(current.strip())
-            current = s
-    if current:
-        chunks.append(current.strip())
+#     return chunks
 
-    return chunks
+# def clean_for_tts(text: str) -> str:
+#     num_to_word = {
+#         "1.": "Pertama,",
+#         "2.": "Kedua,",
+#         "3.": "Ketiga,",
+#         "4.": "Keempat,",
+#         "5.": "Kelima,",
+#         "6.": "Keenam,",
+#         "7.": "Ketujuh,",
+#         "8.": "Kedelapan,",
+#         "9.": "Kesembilan,",
+#         "10.": "Kesepuluh,"
+#     }
+#     for num, word in num_to_word.items():
+#         text = re.sub(rf"\b{re.escape(num)}\s*", f"{word} ", text)
 
-def clean_for_tts(text: str) -> str:
-    num_to_word = {
-        "1.": "Pertama,",
-        "2.": "Kedua,",
-        "3.": "Ketiga,",
-        "4.": "Keempat,",
-        "5.": "Kelima,",
-        "6.": "Keenam,",
-        "7.": "Ketujuh,",
-        "8.": "Kedelapan,",
-        "9.": "Kesembilan,",
-        "10.": "Kesepuluh,"
-    }
-    for num, word in num_to_word.items():
-        text = re.sub(rf"\b{re.escape(num)}\s*", f"{word} ", text)
+#     text = re.sub(r"\s*\n\s*", " ", text)
+#     text = re.sub(r"\s{2,}", " ", text)
+#     text = text.replace("Jawab dengan audio.", "")
 
-    text = re.sub(r"\s*\n\s*", " ", text)
-    text = re.sub(r"\s{2,}", " ", text)
-    text = text.replace("Jawab dengan audio.", "")
+#     return text.strip()
 
-    return text.strip()
-
-def sanitize_response(response:Any) -> str:
-    # Regex pattern to match anything between <...> and </...>
-    pattern = r'</?[\w]+>.*?</?[\w]+>'
-    clean = re.sub(pattern, '', response.message['content'][0]['text'])
-    # Convert **bold** → *bold*
-    clean = re.sub(r"\*\*(.*?)\*\*", r"*\1*", clean)
-    # Remove markdown links [text](url) → text: url
-    clean = re.sub(r"\[(.*?)\]\((.*?)\)", r"\1: \2", clean)
-    # Strip unsupported list bullets ("- " or numbered lists)
-    clean = re.sub(r"^\s*[-*]\s*", "- ", clean, flags=re.MULTILINE)
-    return clean.strip()
+# def sanitize_response(response:Any) -> str:
+#     # Regex pattern to match anything between <...> and </...>
+#     pattern = r'</?[\w]+>.*?</?[\w]+>'
+#     clean = re.sub(pattern, '', response.message['content'][0]['text'])
+#     # Convert **bold** → *bold*
+#     clean = re.sub(r"\*\*(.*?)\*\*", r"*\1*", clean)
+#     # Remove markdown links [text](url) → text: url
+#     clean = re.sub(r"\[(.*?)\]\((.*?)\)", r"\1: \2", clean)
+#     # Strip unsupported list bullets ("- " or numbered lists)
+#     clean = re.sub(r"^\s*[-*]\s*", "- ", clean, flags=re.MULTILINE)
+#     return clean.strip()

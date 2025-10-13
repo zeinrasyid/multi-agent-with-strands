@@ -5,6 +5,7 @@
 **/.env
 **/sessions/
 **/audios/
+**/images/
 
 *test*
 !*/test*
