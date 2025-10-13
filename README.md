@@ -24,7 +24,7 @@ The multi-agent system utilizes several tools to provide specialized capabilitie
 
 2. `get_current_datetime`: Get current date and time, formatted as '%A, %d %B %Y %H:%M:%S'.
 
-3. `invoke_TTS`: Convert agent response (text) to Indonesian speech/audio when user asks to be replied by audio. Use model from [Prosa AI](https://prosa.ai/)
+3. `invoke_TTS`: Convert agent response (text) to Indonesian speech/audio when user asks to be replied by audio. Use model from [Prosa AI](https://prosa.ai/).
 
 4. `image_generation`: Generate image using Stability.ai model.
 
@@ -39,11 +39,11 @@ flowchart TD
     Orchestrator --> QueryRouting
     QueryRouting --> WebAgent["Web Agent<br/><br/>Find Information<br/>from google search"]
     QueryRouting --> TimeAgent["Time Agent<br/><br/>Processes date and<br/>time information"]
-    QueryRouting --> ImageGenerationTool["Image Generation Tool<br/><br/>Convert text-to-image<br/>for image reply"]
-    
-    WebAgent --> GoogleSearchTool["Google Search Tool<br/><br/>Advanced google search<br/>for news, places, or search (general)"]
-    TimeAgent --> GetCurrentDatetimeTool["Get Current Datetime Tool<br/><br/>time context for<br/>general purpose"]
+    QueryRouting --> ImageGenerationTool["Image Gen Tool<br/><br/>Convert text-to-image<br/>for image reply"]
     QueryRouting --> InvokeTTSTool["TTS Tool<br/><br/>Convert text-to-speech<br/>for audio reply"]
+    
+    WebAgent --> GoogleSearchTool["Google Search Tool<br/><br/>Advanced google search<br/>for news, places, or<br/>search (general)"]
+    TimeAgent --> GetCurrentDatetimeTool["Get Current Datetime Tool<br/><br/>time context for<br/>general purpose"]
     
     classDef hidden stroke-width:0px,fill:none
 ```
