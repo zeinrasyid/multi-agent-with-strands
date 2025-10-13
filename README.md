@@ -14,11 +14,13 @@ These are the tools we will use in this case:
 
 4. `image_generation`: Generate image using Stability.ai model.
 
+![architecture](https://github.com/user-attachments/assets/e7202223-3b63-4a54-ab4f-4ab2ac17c384)
+
 ## Architecture Diagram
 
 ```mermaid
 flowchart TD
-    Orchestrator["Telegram's Assistant<br/>(Orchestrator)<br/><br/>Central coordinator that<br/>routes queries to specialists"]
+    Orchestrator["💬Telegram's Assistant<br/>(Orchestrator)<br/><br/>Central coordinator that<br/>routes queries to specialists"]
     
     QueryRouting["Query Classification & Routing"]:::hidden
     
@@ -30,7 +32,7 @@ flowchart TD
     
     WebAgent --> GoogleSearchTool["Google Search Tool<br/><br/>Advanced google search<br/>for news, places, or<br/>search (general)"]
     TimeAgent --> GetCurrentDatetimeTool["Get Current Datetime Tool<br/><br/>time context for<br/>general purpose"]
-    
+
     classDef hidden stroke-width:0px,fill:none
 ```
 
