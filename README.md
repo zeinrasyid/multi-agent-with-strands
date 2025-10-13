@@ -8,6 +8,7 @@ This repository demonstrates how to implement an agnostic multi-agent architectu
 These are the tools we will use in this case:
 
 1. `google_search`: Find external information from google_search API using Serper.
+1. `google_search`: Find external information from google_search API using Serper.
 
 2. `get_current_datetime`: Get current date and time, formatted as '%A, %d %B %Y %H:%M:%S'.
 
@@ -141,6 +142,33 @@ def create_specialized_agent(
 ```
 
 to transform this specialized agent into tool, we again utilize `@tool` decorator.
+### 2. Specialized Agent
+
+For specialized agents, we create:
+- Aion (Time Specialist) using Ollama model -> Llama 3.2
+- Thene (Web Search Specialist) using OpenAI -> Gpt4o-mini
+
+```python
+def create_specialized_agent(
+    agent_name:str, provider:Literal['bedrock', 'ollama', 'openai'],
+    model_id:str, instruction_file_path:str, tools:List
+) -> Agent:
+
+    if provider == 'bedrock':
+        model = bedrock_model(model_id=model_id)
+    elif provider == 'ollama':
+        model = ollama_model(model_id=model_id)
+    else:
+        model = openai_model(model_id=model_id)
+    return Agent(
+        agent_id=agent_name,
+        model=model,
+        system_prompt=(load_instruction(instruction_file_path)),
+        tools=tools
+    )
+```
+
+to transform this specialized agent into tool, we again utilize `@tool` decorator.
 
 ```python
 @tool
@@ -153,6 +181,8 @@ def web_agent(query:str) -> str:
             instruction_file_path='web.txt',
             tools=[google_search]
         )
+        response = agent(query)
+        clean = sanitize_response(response=response,supervisor=False)
         response = agent(query)
         clean = sanitize_response(response=response,supervisor=False)
     except Exception as e:
