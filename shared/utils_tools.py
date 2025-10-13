@@ -6,6 +6,7 @@ from datetime import datetime
 from random import choice
 from typing import List, Literal
 from dotenv import load_dotenv
+from uuid import uuid4
 
 load_dotenv()
 
@@ -146,6 +147,10 @@ def custom_retrieve(query: str) -> str:
         "json": {
             "type": "object",
             "properties": {
+                "session_id": {
+                    "type": "string",
+                    "description": "session_id the agent is using for."
+                },
                 "prompt": {
                     "type": "string",
                     "description": "The prompt for image generation."
@@ -165,19 +170,19 @@ def custom_retrieve(query: str) -> str:
                 #     "description": "Style preset for image generation."
                 # }
             },
-            "required": ["prompt"]
+            "required": ["session_id","prompt"]
         }
     }
 )
 def generate_image(
-    prompt:str, negative_prompt:str = '',
+    session_id:str, prompt:str, negative_prompt:str = '',
     # style_present: Literal[
     #     '3d-model', 'analog-film anime', 'cinematic', 'comic-book',
     #     'digital-art', 'enhance', 'fantasy-art', 'isometric', 'line-art',
     #     'low-poly', 'modeling-compound', 'neon-punk', 'origami',
     #     'photographic', 'pixel-art', 'tile-texture', ''
     # ] = ''
-) -> bytes:
+) -> str:
 
     bedrock = boto3.client(
         'bedrock-runtime', region_name="us-west-2",
@@ -208,9 +213,13 @@ def generate_image(
         )
         result = json.loads(response["body"].read())
         b64_data = result["images"][0]
-        # return b64_data
         image_bytes = base64.b64decode(b64_data)
-        return image_bytes
+        # save png
+        filename = f'images/{session_id}/output_{uuid4()}.png'
+        with open(filename, "wb") as f:
+            f.write(image_bytes)
+        # return image_bytes
+        return filename
 
     except Exception as e:
         raise ValueError(f"Failed to generate image. error: {e}. Please try again.")

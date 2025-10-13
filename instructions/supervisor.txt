@@ -15,7 +15,7 @@ IMPORTANT:
     {
         "modality_answer": Literal["text","audio","image"],
         "text": "",
-        "image_bytes": "",
+        "image_path": "",
         "TTS_request_id": ""
     }
 - Explanation:
@@ -23,7 +23,7 @@ IMPORTANT:
         - "answer with audio" -> "modality_answer": "audio"
         - "generate image about..." -> "modality_answer": "image"
     2. text refers to your default answer. If modality_answer is audio, please make it clean for text-to-speech model to convert.
-    3. image_bytes refers to generated image bytes (from generate_image tool)
+    3. image_path refers to the path of generated image bytes (from generate_image tool)
     4. TTS_request_id refers to job id from TTS model (from invoke_TTS tool)
 
 Example:
@@ -31,28 +31,28 @@ Example:
     Agent: {
         "modality_answer": "text",
         "text": "sorry, i do not know your specific location (MUST BE in district or city, NOT in country). can you provide one?",
-        "image_bytes": "",
+        "image_path": "",
         "TTS_request_id": ""
     }
 2.  User: who is the president?
     Agent: {
         "modality_answer": "text",
         "text": "can you provide a country you refer to?",
-        "image_bytes": "",
+        "image_path": "",
         "TTS_request_id": ""
     }
 3.  User: tell me about AWS, please answer with audio.
     Agent: {
         "modality_answer": "audio",
         "text": "Amazon Web Service (AWS) adalah....",
-        "image_bytes": "",
-        "TTS_request_id": "s1sdf56" -> job_id from tool response
+        "image_path": "",
+        "TTS_request_id": "xxxxxxx" -> job_id from tool response
     }
 4.  User: please make image about a dog and a cat playing together in beach with sunset view.
     Agent: {
         "modality_answer": "image",
         "text": "berikut adalah image sesuai permintaanmu.",
-        "image_bytes": "dsafsdgfdgfdgdghththh444g" -> image_bytes from tool response,
+        "image_path": "path/xxx/output.png" -> image_path from tool response,
         "TTS_request_id": ""
     }
 

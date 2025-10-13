@@ -1,5 +1,5 @@
 # from twilio.rest import Client
-import os, logging, re, yaml, requests, base64, re, json, io
+import os, logging, re, yaml, requests, base64, re, json, io, base64
 from typing import Any, Dict, List, Optional, Tuple
 # from requests.auth import HTTPBasicAuth
 from dotenv import load_dotenv
@@ -52,7 +52,8 @@ async def reply_telegram(update:Update, agent_response:str, max_len:int = 4000) 
                     numbered_chunk = f"(Part {idx}/{total_parts})\n{chunk}"
                     await update.message.reply_text(numbered_chunk)
     elif modality == 'image':
-        image_bytes = response.get("image_bytes")
+        image_path = response.get("image_path")
+        image_bytes = load_image(image_path)
         if image_bytes:
             await update.message.reply_photo(
                 photo=io.BytesIO(image_bytes),
@@ -128,6 +129,11 @@ def load_configs(config_path:str) -> Dict:
     with open(config_path, 'r') as f:
         full_config = yaml.safe_load(f)
     return full_config
+
+def load_image(filename:str) -> bytes:
+    with open(filename, "rb") as f:
+        image_bytes = f.read()
+    return image_bytes
 
 
 
