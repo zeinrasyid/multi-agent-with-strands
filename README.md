@@ -1,4 +1,4 @@
-# Telegram's Assistant - Agnostic Multi-Agent with Strands Agents
+# Telegram Assistant (Kaia) - Agnostic Multi-Agent with Strands Agents
 
 This repository demonstrates how to implement an agnostic multi-agent architecture using [Strands Agents](https://strandsagents.com/latest/), where a [supervisor or orchestrator](https://github.com/zeinrasyid/multi-agent-with-strands/blob/main/agents/orchastrator.py) coordinates [multiple specialized agents](https://github.com/zeinrasyid/multi-agent-with-strands/blob/main/agents/agents.py) to collaborate. This technique—known as **_Agent-as-Tool_**—wraps the specialized agents into tools for the orchastrator. The implementation showcases interoperability between Bedrock, OpenAI, and Ollama models.
 
