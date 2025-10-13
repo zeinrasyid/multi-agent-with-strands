@@ -3,7 +3,7 @@ from agents.agents import (
     web_agent,time_agent
 )
 from shared.utils_tools import (
-    session_manager, conv_manager, generate_image, invoke_TTS
+    session_manager, conv_manager, image_generation, audio_generation
 )
 from string import Template
 
@@ -18,6 +18,6 @@ def orchestration_agent(session_id:str, username:str, multimodal:bool = False) -
         model=bedrock_model(model_id=model_id),
         session_manager=session_manager(session_id=session_id),
         system_prompt=(Template(load_instruction("orchestrator.txt")).substitute(username=username)),
-        tools=[web_agent,time_agent,generate_image,invoke_TTS],
+        tools=[web_agent,time_agent,image_generation,audio_generation],
         conversation_manager=conv_manager()
     )

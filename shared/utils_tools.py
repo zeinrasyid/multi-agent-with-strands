@@ -142,7 +142,7 @@ def custom_retrieve(query: str) -> str:
 
 
 @tool(
-    name='generate_image', description='tool to generate image from prompt.',
+    name='image_generation', description='tool to generate image from prompt.',
     inputSchema={
         "json": {
             "type": "object",
@@ -174,7 +174,7 @@ def custom_retrieve(query: str) -> str:
         }
     }
 )
-def generate_image(
+def image_generation(
     session_id:str, prompt:str, negative_prompt:str = '',
     # style_present: Literal[
     #     '3d-model', 'analog-film anime', 'cinematic', 'comic-book',
@@ -227,7 +227,7 @@ def generate_image(
 
 
 @tool(
-    name='invoke_TTS', description='tool to convert text to speech.',
+    name='audio_generation', description='tool to convert text to speech.',
     inputSchema={
         "json": {
             "type": "object",
@@ -250,7 +250,7 @@ def generate_image(
         }
     }
 )
-def invoke_TTS(
+def audio_generation(
     text: str, gender: Literal["male", "female"] = "female",
     sync:bool = False
 ) -> str:
