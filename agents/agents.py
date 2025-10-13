@@ -43,12 +43,12 @@ def create_specialized_agent(
 
 @tool
 def web_agent(query:str) -> str:
-    logger.info('Route to google_specialist')
+    logger.info('Route to web search specialist')
     try:
         agent = create_specialized_agent(
-            agent_name='web_agent', provider='bedrock',
+            agent_name='Thena', provider='bedrock',
             model_id=config["models"]["openai"]["gpt4o"],
-            instruction_file_path='web.txt',
+            instruction_file_path='web_search.txt',
             tools=[google_search]
         )
         response = agent(query)
@@ -59,10 +59,10 @@ def web_agent(query:str) -> str:
 
 @tool
 def time_agent(query:str) -> str:
-    logger.info('Route to time_specialist')
+    logger.info('Route to time specialist')
     try:
         agent = create_specialized_agent(
-            agent_name='time_agent', provider='ollama',
+            agent_name='Aion', provider='ollama',
             model_id=config["models"]["ollama"]["llama"]["v3.2"],
             instruction_file_path='time.txt',
             tools=[get_current_datetime]
