@@ -1,24 +1,10 @@
 # Telegram's Assistant - Strands Multi-Agent Example
 
-
-# Teacher's Assistant - Strands Multi-Agent Architecture Example
-
-This [example](https://github.com/strands-agents/docs/blob/main/docs/examples/python/multi_agent_example/teachers_assistant.py) demonstrates how to implement a multi-agent architecture using Strands Agents, where specialized agents work together under the coordination of a central orchestrator. The system uses natural language routing to direct queries to the most appropriate specialized agent based on subject matter expertise.
-
-## Overview
-
-| Feature            | Description                                  |
-| ------------------ | -------------------------------------------- |
-| **Tools Used**     | calculator, python_repl, shell, http_request, editor, file operations |
-| **Agent Structure**| Multi-Agent Architecture                     |
-| **Complexity**     | Intermediate                                 |
-| **Interaction**    | Command Line Interface                       |
-| **Key Technique**  | Dynamic Query Routing                        |
-
+This repo demonstrates how to implement a multi-agent architecture using Strands Agents, where a [supervisor or orchestrator](https://github.com/zeinrasyid/multi-agent-with-strands/blob/main/agents/orchastrator.py) coordinates [specialized agents](https://github.com/zeinrasyid/multi-agent-with-strands/blob/main/agents/agents.py) to work together. This technique is known as _Agent-as-tool_ because we wrap the specialized agents into tools for the orchastrator.
 
 ## Tools Used Overview
 
-The multi-agent system utilizes several tools to provide specialized capabilities:
+These are the tools we will use in this case:
 
 1. `google_search`: Find external information from google_search API using [SERPER](https://serper.dev/).
 
