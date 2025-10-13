@@ -47,7 +47,7 @@ def web_agent(query:str) -> str:
     try:
         agent = create_specialized_agent(
             agent_name='web_agent', provider='bedrock',
-            model_id=config["models"]["bedrock"]["amazon"]["nova_pro"],
+            model_id=config["models"]["openai"]["gpt4o"],
             instruction_file_path='web.txt',
             tools=[google_search]
         )
@@ -63,7 +63,7 @@ def time_agent(query:str) -> str:
     try:
         agent = create_specialized_agent(
             agent_name='time_agent', provider='ollama',
-            model_id=config["models"]["ollama"]["qwen"]["v3"],
+            model_id=config["models"]["ollama"]["llama"]["v3.2"],
             instruction_file_path='time.txt',
             tools=[get_current_datetime]
         )

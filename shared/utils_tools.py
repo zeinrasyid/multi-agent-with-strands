@@ -149,7 +149,7 @@ def custom_retrieve(query: str) -> str:
             "properties": {
                 "session_id": {
                     "type": "string",
-                    "description": "session_id the agent is using for."
+                    "description": "session_id is the username that requests image generation. the unique filename will use uuid."
                 },
                 "prompt": {
                     "type": "string",
@@ -216,6 +216,7 @@ def generate_image(
         image_bytes = base64.b64decode(b64_data)
         # save png
         filename = f'images/{session_id}/output_{uuid4()}.png'
+        os.makedirs(os.path.dirname(filename), exist_ok=True)
         with open(filename, "wb") as f:
             f.write(image_bytes)
         # return image_bytes

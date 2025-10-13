@@ -39,7 +39,8 @@ async def reply_telegram(update:Update, agent_response:str, max_len:int = 4000) 
                     # if want to send audio by attachment, using reply_audio
                     break
                 else:
-                    await update.message.reply_text('Audio masih proses 🥳, tunggu 5 detik lagi yaa ⏳.')
+                    await update.message.reply_text('Audio masih proses 🥳, tunggu 10 detik lagi yaa ⏳.')
+                    sleep(10)
         except:
             await update.message.reply_text('Maaf, terdapat error ketika mengirim audio 🥲. Saya kirim pake text dulu ya!')
             _len = len(text)
