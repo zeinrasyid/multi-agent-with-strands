@@ -24,6 +24,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     username = user.username
     user_id = user.id
     logger.info(f"Received from {username}: ...")
+    # pass
 
     try:
         agent = supervisor_agent(session_id=f"telegram_{user_id}",username=username,multimodal=multimodal)

@@ -4,6 +4,7 @@ from typing import Any, Dict, List, Optional, Tuple
 # from requests.auth import HTTPBasicAuth
 from dotenv import load_dotenv
 from telegram import Update
+from time import sleep
 
 load_dotenv()
 
@@ -26,16 +27,21 @@ async def reply_telegram(update:Update, agent_response:str, max_len:int = 4000) 
                 numbered_chunk = f"(Part {idx}/{total_parts})\n{chunk}"
                 await update.message.reply_text(numbered_chunk)
     elif modality == 'audio':
-        job_id = response.get('TTS_request_id')
-        audio_bytes = query_tts_result(job_id)
-        if audio_bytes:
-            await update.message.reply_voice(
-                voice=io.BytesIO(audio_bytes),
-                filename="voice_AI.ogg"
-            )
-            # if want to send audio by attachment, using reply_audio
-        else:
-            await update.message.reply_text('Maaf, terdapat error ketika mengirim audio. Saya kirim pake text dulu ya!')
+        try:
+            job_id = response.get('TTS_request_id')
+            for i in range(12):
+                audio_bytes = query_tts_result(job_id)
+                if audio_bytes:
+                    await update.message.reply_voice(
+                        voice=io.BytesIO(audio_bytes),
+                        filename="voice_AI.ogg"
+                    )
+                    # if want to send audio by attachment, using reply_audio
+                    break
+                else:
+                    await update.message.reply_text('Audio masih proses 🥳, tunggu 5 detik lagi yaa ⏳.')
+        except:
+            await update.message.reply_text('Maaf, terdapat error ketika mengirim audio 🥲. Saya kirim pake text dulu ya!')
             _len = len(text)
             if _len <= max_len:
                 await update.message.reply_text(text)
@@ -51,10 +57,10 @@ async def reply_telegram(update:Update, agent_response:str, max_len:int = 4000) 
             await update.message.reply_photo(
                 photo=io.BytesIO(image_bytes),
                 filename="image.png",
-                caption="Here’s your generated image by AI 🐱"
+                caption="Here’s your generated image by AI 😁"
             )
         else:
-            await update.message.reply_text('Maaf, terdapat error ketika mengirim image.')
+            await update.message.reply_text('Maaf, terdapat error ketika mengirim image 🥲.')
     return
 
 def chunk_text(text:str, _len:int,max_len:int = 4000) -> List:
@@ -88,15 +94,17 @@ def query_tts_result(job_id: str) -> Optional[bytes]:
         "x-api-key": api_key
     })
 
+    job = response.json()
     if response.status_code == 200:
-        job = response.json()
-
         status = job["status"]
-
         if status == "complete":
             audio_bytes = base64.b64decode(job["result"]["data"])
             return audio_bytes
-    return
+        else:
+            logger.info("TTS conversion is still working...")
+            return
+    else:
+        raise ValueError(f"Error found: {job}")
 
 def sanitize_response(response:Any, supervisor:bool = True) -> str:
     raw = response.message['content'][0]['text']
