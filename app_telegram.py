@@ -4,7 +4,7 @@ from telegram.ext import (
     ApplicationBuilder, CommandHandler, MessageHandler,
     ContextTypes, filters
 )
-from agents.orchastrator import supervisor_agent
+from agents.orchastrator import orchestration_agent
 from shared._helper import (
     sanitize_response, content_block_telegram,
     logger, reply_telegram
@@ -27,7 +27,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # pass
 
     try:
-        agent = supervisor_agent(session_id=f"telegram_{user_id}",username=username,multimodal=multimodal)
+        agent = orchestration_agent(session_id=f"telegram_{user_id}",username=username,multimodal=multimodal)
         response = agent(content)
         response = sanitize_response(response)
         await reply_telegram(update=update,agent_response=response)

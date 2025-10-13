@@ -1,4 +1,4 @@
-# Telegram's Assistant - Agnostic Multi-Agent with Strands Agents
+# Telegram Assistant (Kaia) - Agnostic Multi-Agent with Strands Agents
 
 This repository demonstrates how to implement an agnostic multi-agent architecture using [Strands Agents](https://strandsagents.com/latest/), where a [supervisor or orchestrator](https://github.com/zeinrasyid/multi-agent-with-strands/blob/main/agents/orchastrator.py) coordinates [multiple specialized agents](https://github.com/zeinrasyid/multi-agent-with-strands/blob/main/agents/agents.py) to collaborate. This technique—known as **_Agent-as-Tool_**—wraps the specialized agents into tools for the orchastrator. The implementation showcases interoperability between Bedrock, OpenAI, and Ollama models.
 
@@ -8,24 +8,25 @@ This repository demonstrates how to implement an agnostic multi-agent architectu
 These are the tools we will use in this case:
 
 1. `google_search`: Find external information from google_search API using Serper.
+1. `google_search`: Find external information from google_search API using Serper.
 
 2. `get_current_datetime`: Get current date and time, formatted as '%A, %d %B %Y %H:%M:%S'.
 
-3. `invoke_TTS`: Convert agent response (text) to Indonesian speech/audio when user asks to be replied by audio. Use model from Prosa AI.
+3. `audio_generation`: Convert agent response (text) to Indonesian speech/audio when user asks to be replied by audio. Use model from Prosa AI.
 
-4. `generate_image`: Generate image from text using Stability.ai model.
+4. `image_generation`: Generate image from text using Stability.ai model.
 
 
 ## Architecture Diagram
 
-As we can see, Thene has google_search tool whilst Aion has get_current_datetime tool. Therefore, the orchastrator will have 2 specialists (Thene and Aion) and 2 tools (invoke_TTS and generate_image) as follows
+As we can see, Thene (Web Search Specialist) has google_search tool whilst Aion (Time Specialist) has get_current_datetime tool. Therefore, Kaia (the orchastrator) will have 2 specialists (Thene and Aion) and 2 tools (audio_generation and image_generation) as follows
 
 <img width="839" height="580" alt="image" src="https://github.com/user-attachments/assets/9447974b-e74a-4292-86cd-165c58a97e65" />
 
 
 ## How It Works
 
-Let's break down how this system works from tool to supervisor.
+Let's break down how this system works from tool to orchestrator.
 
 ### Prerequisite
 Since we utilize the third party system, you need to:
@@ -141,6 +142,33 @@ def create_specialized_agent(
 ```
 
 to transform this specialized agent into tool, we again utilize `@tool` decorator.
+### 2. Specialized Agent
+
+For specialized agents, we create:
+- Aion (Time Specialist) using Ollama model -> Llama 3.2
+- Thene (Web Search Specialist) using OpenAI -> Gpt4o-mini
+
+```python
+def create_specialized_agent(
+    agent_name:str, provider:Literal['bedrock', 'ollama', 'openai'],
+    model_id:str, instruction_file_path:str, tools:List
+) -> Agent:
+
+    if provider == 'bedrock':
+        model = bedrock_model(model_id=model_id)
+    elif provider == 'ollama':
+        model = ollama_model(model_id=model_id)
+    else:
+        model = openai_model(model_id=model_id)
+    return Agent(
+        agent_id=agent_name,
+        model=model,
+        system_prompt=(load_instruction(instruction_file_path)),
+        tools=tools
+    )
+```
+
+to transform this specialized agent into tool, we again utilize `@tool` decorator.
 
 ```python
 @tool
@@ -148,11 +176,13 @@ def web_agent(query:str) -> str:
     logger.info('Route to google_specialist')
     try:
         agent = create_specialized_agent(
-            agent_name='web_agent', provider='bedrock',
+            agent_name='Thene', provider='bedrock',
             model_id=config["models"]["openai"]["gpt4o"],
             instruction_file_path='web.txt',
             tools=[google_search]
         )
+        response = agent(query)
+        clean = sanitize_response(response=response,supervisor=False)
         response = agent(query)
         clean = sanitize_response(response=response,supervisor=False)
     except Exception as e:
@@ -166,17 +196,17 @@ For the ochestrator, we create:
 - Kaia (Telegram orchestrator) using Bedrock -> Sonnet 3.7 or Haiku 3.5.
 
 ```python
-def supervisor_agent(session_id:str, username:str, multimodal:bool = False) -> Agent:
+def orchestration_agent(session_id:str, username:str, multimodal:bool = False) -> Agent:
 
     if multimodal:
         model_id = config["models"]["bedrock"]["anthropic"]["3.7_sonnet"]
     else:
         model_id = config["models"]["bedrock"]["anthropic"]["3.5_haiku"]
     return Agent(
-        agent_id="supervisor_agent",
+        agent_id="Kaia",
         model=bedrock_model(model_id=model_id),
         session_manager=session_manager(session_id=session_id),
-        system_prompt=(Template(load_instruction("supervisor.txt")).substitute(username=username)),
+        system_prompt=(Template(load_instruction("orchestrator.txt")).substitute(username=username)),
         tools=[web_agent,time_agent,generate_image,invoke_TTS],
         conversation_manager=conv_manager()
     )
