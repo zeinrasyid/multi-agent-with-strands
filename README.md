@@ -21,7 +21,8 @@ These are the tools we will use in this case:
 
 As we can see, Thene (Web Search Specialist) has google_search tool whilst Aion (Time Specialist) has get_current_datetime tool. Therefore, Kaia (the orchastrator) will have 2 specialists (Thene and Aion) and 2 tools (audio_generation and image_generation) as follows
 
-<img width="839" height="580" alt="image" src="https://github.com/user-attachments/assets/9447974b-e74a-4292-86cd-165c58a97e65" />
+<img width="839" height="585" alt="image" src="https://github.com/user-attachments/assets/be9e7cc6-39aa-449c-8070-70250269a5ea" />
+
 
 
 ## How It Works
