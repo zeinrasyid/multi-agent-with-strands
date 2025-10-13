@@ -1,6 +1,6 @@
 # Telegram's Assistant - Strands Multi-Agent Example
 
-This repo demonstrates how to implement a multi-agent architecture using Strands Agents, where a [supervisor or orchestrator](https://github.com/zeinrasyid/multi-agent-with-strands/blob/main/agents/orchastrator.py) coordinates [specialized agents](https://github.com/zeinrasyid/multi-agent-with-strands/blob/main/agents/agents.py) to work together. This technique is known as _Agent-as-tool_ because we wrap the specialized agents into tools for the orchastrator.
+This repo demonstrates how to implement a multi-agent architecture using [Strands Agents](https://strandsagents.com/latest/), where a [supervisor or orchestrator](https://github.com/zeinrasyid/multi-agent-with-strands/blob/main/agents/orchastrator.py) coordinates [specialized agents](https://github.com/zeinrasyid/multi-agent-with-strands/blob/main/agents/agents.py) to work together. This technique is known as _Agent-as-tool_ because we wrap the specialized agents into tools for the orchastrator.
 
 ## Tools Used Overview
 
@@ -14,197 +14,96 @@ These are the tools we will use in this case:
 
 4. `image_generation`: Generate image using Stability.ai model.
 
-![architecture](https://github.com/user-attachments/assets/e7202223-3b63-4a54-ab4f-4ab2ac17c384)
 
 ## Architecture Diagram
 
-```mermaid
-flowchart TD
-    Orchestrator["💬Telegram's Assistant<br/>(Orchestrator)<br/><br/>Central coordinator that<br/>routes queries to specialists"]
-    
-    QueryRouting["Query Classification & Routing"]:::hidden
-    
-    Orchestrator --> QueryRouting
-    QueryRouting --> WebAgent["Web Agent<br/><br/>Find Information<br/>from google search"]
-    QueryRouting --> TimeAgent["Time Agent<br/><br/>Processes date and<br/>time information"]
-    QueryRouting --> ImageGenerationTool["Image Gen Tool<br/><br/>Convert text-to-image<br/>for image reply"]
-    QueryRouting --> InvokeTTSTool["TTS Tool<br/><br/>Convert text-to-speech<br/>for audio reply"]
-    
-    WebAgent --> GoogleSearchTool["Google Search Tool<br/><br/>Advanced google search<br/>for news, places, or<br/>search (general)"]
-    TimeAgent --> GetCurrentDatetimeTool["Get Current Datetime Tool<br/><br/>time context for<br/>general purpose"]
-
-    classDef hidden stroke-width:0px,fill:none
-```
-
-## How It Works and Component Implementation
-
-This example implements a multi-agent architecture where specialized agents work together under the coordination of a central orchestrator. Let's explore how this system works and how each component is implemented.
-
-### 1. Teacher's Assistant (Orchestrator)
-
-The `teacher_assistant` acts as the central coordinator that analyzes incoming natural language queries, determines the most appropriate specialized agent, and routes queries to that agent. All of this is accomplished through instructions outlined in the [TEACHER_SYSTEM_PROMPT](https://github.com/strands-agents/docs/blob/main/docs/examples/python/multi_agent_example/teachers_assistant.py#L51) for the agent. Furthermore, each specialized agent is part of the tools array for the orchestrator agent. 
-
-**Implementation:**
-
-```
-teacher_agent = Agent(
-    system_prompt=TEACHER_SYSTEM_PROMPT,
-    callback_handler=None,
-    tools=[math_assistant, language_assistant, english_assistant, 
-           computer_science_assistant, general_assistant],
-)
-```
-
-- The orchestrator suppresses its intermediate output by setting `callback_handler` to `None`. Without this suppression, the default [`PrintingStreamHandler`](../../../api-reference/handlers.md#strands.handlers.callback_handler.PrintingCallbackHandler) would print all outputs to stdout, creating a cluttered experience with duplicate information from each agent's thinking process and tool calls.
-
-### 2. Specialized Agents
-
-Each specialized agent is implemented as a Strands tool using the with domain-specific capabilities. This type of architecture allows us to initialize each agent with focus on particular domains, have specialized knowledge, and use specific tools to process queries within their expertise. For example:
+<img width="839" height="580" alt="image" src="https://github.com/user-attachments/assets/9447974b-e74a-4292-86cd-165c58a97e65" />
 
 
-**For Example:** 
+## How It Works
 
-The Math Assistant handles mathematical calculations, problems, and concepts using the calculator tool.
+Let's break down how this system works from tool to supervisor.
 
-**Implementation:**
+### 1. Tool Creation
+There are three approaches to define tool in strands, in this repo we will use `@tool` decorator to transform our regular python function into tool. We create the `google_search` function and define the name of tool, description, and inputSchema.
 
 ```python
-@tool
-def math_assistant(query: str) -> str:
+@tool(
+    name='google_search', description='tool to search in google using serper api',
+    inputSchema={
+        "json": {
+            "type": "object",
+            "properties": {
+                "search_query": {
+                    "type": "string",
+                    "description": "The query to search for."
+                },
+                "type_search": {
+                    "type": "string",
+                    "enum": ["news", "places", "search"],
+                    "description": "If not provided, use 'search'."
+                },
+                "target_website": {
+                    "type": "string",
+                    "description": "If provided, restricts the search to this website."
+                },
+                "exclude_website": {
+                    "type": "string",
+                    "description": "If provided, excludes the search to this website."
+                },
+                "country": {
+                    "type": "string",
+                    "description": "Country code from ISO 3166-1 alpha-2, If provided, search from specific country."
+                }
+            },
+            "required": ["search_query"]
+        }
+    }
+)
+def google_search(
+    search_query: str, type_search: Literal["news", "places", "search"] = "search",
+    target_website: str = "", exclude_website: str = "",
+    country: str = "id"
+) -> str:
     """
-    Process and respond to math-related queries using a specialized math agent.
-    """
-    # Format the query for the math agent with clear instructions
-    formatted_query = f"Please solve the following mathematical problem, showing all steps and explaining concepts clearly: {query}"
-    
-    try:
-        print("Routed to Math Assistant")
-        # Create the math agent with calculator capability
-        math_agent = Agent(
-            system_prompt=MATH_ASSISTANT_SYSTEM_PROMPT,
-            tools=[calculator],
-        )
-        response = math_agent(formatted_query)
-        
-        # Extract and return the response text
-        # (response processing code)
-        
-    except Exception as e:
-        return f"Error processing your mathematical query: {str(e)}"
-```
-Each specialized agent has a distinct system prompt, and tools in its inventory, and follows this general pattern.
+    This tool performs a Google search using the Serper API.
+    For news, like 'what is the latest news in Indonesia?' or similar.
+    For places, like 'where is the nearest coffe shop from rawa buntu, BSD?' or similar.
+    For general search, like 'who invented a lamp?' or similar.
 
-  - [Language Assistant](https://github.com/strands-agents/docs/blob/main/docs/examples/python/multi_agent_example/language_assistant.py) specializes in queries related to translation into different languages.
-  - [Computer Science Assistant](https://github.com/strands-agents/docs/blob/main/docs/examples/python/multi_agent_example/computer_science_assistant.py) specializes in queries related to writing, editing, running, code and explaining computer science concepts.
-  - [English Assistant](https://github.com/strands-agents/docs/blob/main/docs/examples/python/multi_agent_example/english_assistant.py) specializes in queries related to grammar, and english comprehension.
-  - [General Assistant](https://github.com/strands-agents/docs/blob/main/docs/examples/python/multi_agent_example/no_expertise.py) is a no specialty agent that aims to answer queries outside of the specific domains the agents are specialized in.
-
-### 3. Tool-Agent Pattern
-
-This example demonstrates the ["Tool-Agent Pattern"](https://github.com/strands-agents/docs/blob/main/docs/user-guide/concepts/tools/python-tools.md#python-tool-decorators) where Strands agents are wrapped as tools using the `@tool` decorator. These tools are then provided to another agent (the Teacher's Assistant), creating a system where agents can use other agents as tools.
-
-
-### Sample Interactions
-
-**Example 1: Mathematics Question**
-
-```
-> Solve the quadratic equation x^2 + 5x + 6 = 0
-
-Routed to Math Assistant
-
-To solve the quadratic equation x² + 5x + 6 = 0, I'll use the quadratic formula:
-
-x = (-b ± √(b² - 4ac)) / 2a
-
-Where a = 1, b = 5, and c = 6
-
-Step 1: Calculate the discriminant b² - 4ac
-Discriminant = 5² - 4(1)(6)
-Discriminant = 25 - 24
-Discriminant = 1
-
-Step 2: Apply the quadratic formula
-x = (-5 ± √1) / 2(1)
-x = (-5 ± 1) / 2
-
-Step 3: Find both solutions
-x₁ = (-5 + 1) / 2 = -4/2 = -2
-x₂ = (-5 - 1) / 2 = -6/2 = -3
-
-Therefore, the solutions to the equation x² + 5x + 6 = 0 are x = -2 and x = -3.
-
-You can verify these solutions by substituting them back into the original equation:
-For x = -2: (-2)² + 5(-2) + 6 = 4 - 10 + 6 = 0 ✓
-For x = -3: (-3)² + 5(-3) + 6 = 9 - 15 + 6 = 0 ✓
-```
-
-**Example 2: Computer Science Question**
-
-```
-> Write a Python function to check if a string is a palindrome
-
-Routed to Computer Science Assistant
-
-Here's a Python function to check if a string is a palindrome:
-
-def is_palindrome(text):
-    """
-    Check if a string is a palindrome.
-    
-    A palindrome is a string that reads the same forward and backward,
-    ignoring case, punctuation, and spaces.
-    
     Args:
-        text (str): The string to check
-        
+        search_query (str): The query to search for.
+        type_search (Literal["news", "places", "search"] , Optional): Must be 'search', 'news', or 'places'. If not provided, use 'search'.
+        target_website (str, optional): If provided, restricts the search to this website.
+        exclude_website (str, optional): If provided, excludes the search to this website.
+        country (str, optional): Country code from ISO 3166-1 alpha-2, If provided, search from specific country.
     Returns:
-        bool: True if the string is a palindrome, False otherwise
+        str: The JSON response from the Serper API containing search results.
     """
-    # Convert to lowercase and remove non-alphanumeric characters
-    cleaned_text = ''.join(char.lower() for char in text if char.isalnum())
-    
-    # Check if the cleaned string equals its reverse
-    return cleaned_text == cleaned_text[::-1]
+    SERPER_API_KEY = os.getenv("SERPER_API_KEY")
+    if not SERPER_API_KEY:
+        raise ValueError(
+            "SERPER_API_KEY is not set. Please set the environment variable."
+        )
+    if not search_query:
+        raise ValueError("Search query cannot be empty.")
 
-# Example usage
-test_strings = [
-    "racecar",
-    "A man, a plan, a canal: Panama",
-    "hello world",
-    "Madam, I'm Adam"
-]
+    if target_website:
+        search_query += f" site:{target_website}"
 
-for string in test_strings:
-    result = is_palindrome(string)
-    print(f"'{string}' is a palindrome: {result}")
+    if exclude_website:
+        search_query += f" -site:{exclude_website}"
+
+    url = f"https://google.serper.dev/{type_search}"
+    payload = json.dumps({
+        "q": search_query,
+        "gl": country.lower(),
+        "hl": "id" # -> specify bahasa indo
+    })
+    headers = {
+        'X-API-KEY': SERPER_API_KEY,
+        'Content-Type': 'application/json'
+    }
+    response = requests.request("POST", url, headers=headers, data=payload)
+    return response.text
 ```
-**Example 3: Language Translation Request**
-
-```
-> Translate "Hello, how are you?" to Spanish
-
-Routed to Language Assistant
-
-The Spanish translation of "Hello, how are you?" is:
-
-"Hola, ¿cómo estás?"
-
-Some notes on this translation:
-
-1. "Hola" is the Spanish equivalent of "Hello"
-2. "¿cómo estás?" means "how are you?" Note that Spanish uses inverted question marks (¿) at the beginning of questions
-3. This translation uses the informal "tú" form (estás). If you need to be formal or are speaking to someone you don't know well, you would say "¿cómo está usted?"
-
-If you're speaking to multiple people, you would say "¿cómo están ustedes?" (or "¿cómo estáis?" in Spain).
-```
-
-## Extending the Example
-
-Here are some ways you can extend this multi-agent example:
-
-1. **Add Memory**: Implement session memory so the system remembers previous interactions
-2. **Add More Specialists**: Create additional specialized agents for other domains
-3. **Implement Agent Collaboration**: Enable multiple agents to collaborate on complex queries
-4. **Create a Web Interface**: Build a simple web UI for the teacher's assistant
-5. **Add Evaluation**: Implement a system to evaluate and improve routing accuracy
