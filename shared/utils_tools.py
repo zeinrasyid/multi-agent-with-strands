@@ -149,7 +149,7 @@ def custom_retrieve(query: str) -> str:
             "properties": {
                 "session_id": {
                     "type": "string",
-                    "description": "session_id is the username that requests image generation. the unique filename will use uuid."
+                    "description": "session_id that is derived from agent. the unique filename will use uuid."
                 },
                 "prompt": {
                     "type": "string",
@@ -227,7 +227,7 @@ def image_generation(
 
 
 @tool(
-    name='audio_generation', description='tool to convert text to speech.',
+    name='audio_generation', description='tool to convert text to speech asynchronously.',
     inputSchema={
         "json": {
             "type": "object",
@@ -240,10 +240,6 @@ def image_generation(
                     "type": "string",
                     "enum": ["male", "female"],
                     "description": "the gender of speech that will be generated."
-                },
-                "sync": {
-                    "type": "boolean",
-                    "description": "Indicates whether the API request should be processed synchronously (true) or asynchronously (false). Defaul set to False"
                 }
             },
             "required": ["text"]
@@ -251,8 +247,7 @@ def image_generation(
     }
 )
 def audio_generation(
-    text: str, gender: Literal["male", "female"] = "female",
-    sync:bool = False
+    text: str, gender: Literal["male", "female"] = "female"
 ) -> str:
 
     voices = {
@@ -274,7 +269,7 @@ def audio_generation(
     payload = {
         "config": {
             "model": model,
-            "wait": sync,
+            "wait": False,
             "audio_format": "opus"
         },
         "request": {

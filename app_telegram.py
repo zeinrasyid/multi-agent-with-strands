@@ -15,21 +15,21 @@ print(TELEGRAM_TOKEN)
 
 # === Command Handlers ===
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Halo Aku AI Agent yang dikembangkan oleh Metrodata 👋! Silahkan kirim pertanyaanmu.")
+    await update.message.reply_text("Hi Aku Kaia 👋, sebuah Telegram Assistant! Ada yang bisa ku bantu?")
 
 # === Message Handler ===
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     content, multimodal = await content_block_telegram(update)
     user = update.message.from_user
     username = user.username
-    user_id = user.id
-    logger.info(f"Received from {username}: ...")
+    # user_id = user.id
+    logger.info(f"Received from {username}: {content}")
     # pass
 
     try:
-        agent = orchestration_agent(session_id=f"telegram_{user_id}",username=username,multimodal=multimodal)
+        agent = orchestration_agent(session_id=username,multimodal=multimodal)
         response = agent(content)
-        response = sanitize_response(response)
+        response = sanitize_response(response,supervisor=True)
         await reply_telegram(update=update,agent_response=response)
     except Exception as e:
         logger.exception("Error saat memproses agent")

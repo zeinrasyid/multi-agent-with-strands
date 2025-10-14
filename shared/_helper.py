@@ -1,5 +1,5 @@
 # from twilio.rest import Client
-import os, logging, re, yaml, requests, base64, re, json, io, base64
+import os, logging, re, yaml, requests, base64, re, json, io, base64, codecs
 from typing import Any, Dict, List, Optional, Tuple
 # from requests.auth import HTTPBasicAuth
 from dotenv import load_dotenv
@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 async def reply_telegram(update:Update, agent_response:str, max_len:int = 4000) -> None:
     response = json.loads(agent_response)
     modality = response.get('modality_answer')
-    text = response.get('text')
+    text = codecs.decode(response.get('text',''), 'unicode_escape')
 
     if modality == 'text':
         _len = len(text)
@@ -111,20 +111,30 @@ def query_tts_result(job_id: str) -> Optional[bytes]:
 def sanitize_response(response:Any, supervisor:bool = True) -> str:
     raw = response.message['content'][0]['text']
     if supervisor:
-        # only take between {}
-        clean = re.search(r'{.*}', raw, re.DOTALL).group(0)
-        clean = re.sub(
-        r'("text":\s*")(.*?)(")',
-        lambda m: m.group(1) + m.group(2).replace("\n", "\\\\n") + m.group(3),
-        clean,
-        flags=re.DOTALL
-        )
+        # ambil JSON bagian antara {...}
+        match = re.search(r'{.*}', raw, re.DOTALL)
+        if not match:
+            raise ValueError("Tidak ditemukan objek JSON dalam respons.")
+        clean = match.group(0)
+        pattern = r'("text"\s*:\s*)"((?:\\.|[^"\\])*)"'
+
+        def fix_text(m):
+            prefix = m.group(1)   # e.g. '"text": '
+            inner = m.group(2)    # isi antara quotes, masih mengandung escape sequences seperti \n, \", dsb.
+            try:
+                decoded = codecs.decode(inner, "unicode_escape")
+            except Exception:
+                decoded = inner
+            decoded = decoded.replace('"', "'")
+            json_safe = json.dumps(decoded, ensure_ascii=False)
+            return prefix + json_safe
+        clean = re.sub(pattern, fix_text, clean, flags=re.DOTALL)
+
     else:
-        # Regex pattern to match anything between <...> and </...>
-        # pattern = r'</?[\w]+>.*?</?[\w]+>'
+        # if not supervisor, remove any <tag>...</tag>
         clean = re.sub(r'<[^>]+>.*?</[^>]+>', '', raw, flags=re.DOTALL)
-        logger.info('clean <think>')
-    return clean.strip()
+    # strip dan hapus BOM bila ada
+    return clean.strip().lstrip("\ufeff")
 
 def load_configs(config_path:str) -> Dict:
     with open(config_path, 'r') as f:
