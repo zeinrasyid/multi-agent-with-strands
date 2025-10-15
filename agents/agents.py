@@ -67,9 +67,8 @@ def time_agent(query:str,session_id:str) -> str:
     logger.info('Route to time specialist')
     try:
         agent = create_agent(
-            agent_name='Aion', provider='bedrock',
-            # model_id=config["models"]["ollama"]["llama"]["v3.2"],
-            model_id=config["models"]["bedrock"]["amazon"]["nova_lite"],
+            agent_name='Aion', provider='ollama',
+            model_id=config["models"]["ollama"]["llama"]["v3.2"],
             session_id=session_id,
             instruction_file_path='time.txt',
             tools=[get_current_datetime]
@@ -87,9 +86,8 @@ def modality_agent(query:str,session_id:str) -> str:
     structured_query = f"Here is the query: '{query}' and the session_id: '{session_id}'"
     try:
         agent = create_agent(
-            agent_name='Apolo', provider='bedrock',
-            # model_id=config["models"]["openai"]["gpt-4o-mini"],
-            model_id=config["models"]["bedrock"]["amazon"]["nova_pro"],
+            agent_name='Apolo', provider='openai',
+            model_id=config["models"]["openai"]["gpt-4o-mini"],
             session_id=session_id,
             instruction_file_path='modality_manager.txt',
             tools=[image_generation,audio_generation]
