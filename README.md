@@ -8,7 +8,6 @@ This repository demonstrates how to implement an agnostic multi-agent architectu
 These are the tools we will use in this case:
 
 1. `google_search`: Find external information from google_search API using Serper.
-1. `google_search`: Find external information from google_search API using Serper.
 
 2. `get_current_datetime`: Get current date and time, formatted as '%A, %d %B %Y %H:%M:%S'.
 
@@ -19,7 +18,11 @@ These are the tools we will use in this case:
 
 ## Architecture Diagram
 
-As we can see, Thene (Web Search Specialist) has google_search tool whilst Aion (Time Specialist) has get_current_datetime tool. Therefore, Kaia (the orchastrator) will have 2 specialists (Thene and Aion) and 2 tools (audio_generation and image_generation) as follows
+We designed four agents:
+1. *Kaia*, _the orchestrator_, is powered by **Bedrock's Sonnet 3.7** models. It analyzes user queries, classifies them, and routes each task to the appropriate agent.
+2. **Thene**, _the web search specialist_, leverages **Bedrock's Nova Pro** model to retrieve relevant information from google search, news sources, and places / google maps.
+3. *Aion*, _the time specialist_, runs on **Ollama's Llama 3.2**, enabling it to process temporal data and provide accurate time-related context.
+4. *Apolo*, _the modality specialist_, uses **OpenAI's GPT-4o-mini** model to handle multimodal tasks such as generating images and converting text into audio.
 
 <img width="839" height="585" alt="image" src="https://github.com/user-attachments/assets/be9e7cc6-39aa-449c-8070-70250269a5ea" />
 
@@ -116,33 +119,6 @@ def google_search(
     return response.text
 ```
 
-### 2. Specialized Agent
-
-For specialized agents, we create:
-- Aion (Time Specialist) using Ollama model -> Llama 3.2
-- Thene (Web Search Specialist) using OpenAI -> Gpt4o-mini
-
-```python
-def create_specialized_agent(
-    agent_name:str, provider:Literal['bedrock', 'ollama', 'openai'],
-    model_id:str, instruction_file_path:str, tools:List
-) -> Agent:
-
-    if provider == 'bedrock':
-        model = bedrock_model(model_id=model_id)
-    elif provider == 'ollama':
-        model = ollama_model(model_id=model_id)
-    else:
-        model = openai_model(model_id=model_id)
-    return Agent(
-        agent_id=agent_name,
-        model=model,
-        system_prompt=(load_instruction(instruction_file_path)),
-        tools=tools
-    )
-```
-
-to transform this specialized agent into tool, we again utilize `@tool` decorator.
 ### 2. Specialized Agent
 
 For specialized agents, we create:

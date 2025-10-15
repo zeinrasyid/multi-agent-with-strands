@@ -7,6 +7,8 @@ from dotenv import load_dotenv
 load_dotenv()
 
 def openai_model(model_id:str) -> OpenAIModel:
+    if not model_id:
+        raise ValueError("Model ID is not provided")
     openai_key = os.getenv("OPENAI_API_KEY")
     if not openai_key:
         raise ValueError("OPENAI_API_KEY environment variable is not set")
@@ -15,7 +17,6 @@ def openai_model(model_id:str) -> OpenAIModel:
         client_args={
             "api_key": openai_key,
         },
-        # **model_config
         model_id=model_id,
         params={
             # "max_tokens": 1000,
