@@ -1,6 +1,6 @@
 from strands import Agent, tool
 from shared.utils_tools import (
-    load_instruction, session_manager, custom_retrieve,
+    load_instruction, session_manager, conversation_manager, custom_retrieve,
     image_generation, audio_generation, google_search, get_current_datetime
 )
 from shared.utils_models import bedrock_model, openai_model, ollama_model
@@ -56,11 +56,11 @@ def web_agent(query:str,session_id:str) -> str:
             tools=[google_search]
         )
         response = agent(query)
-        clean = sanitize_response(response=response,supervisor=False)
+        msg = sanitize_response(response=response,supervisor=False)
     except Exception as e:
-        # ValueError(f'Gagal memanggil Agent. Error: {e}')
-        clean = f'Gagal memanggil Agent. Error: {e}'
-    return clean
+        msg = f'Gagal memanggil Agent. Error: {e}'
+        logger.error(msg)
+    return msg
 
 @tool
 def time_agent(query:str,session_id:str) -> str:

@@ -7,6 +7,7 @@ from random import choice
 from typing import List, Literal
 from dotenv import load_dotenv
 from uuid import uuid4
+from openai import OpenAI
 
 load_dotenv()
 
@@ -17,7 +18,6 @@ load_dotenv()
 def get_current_datetime() -> str:
     now = datetime.now().strftime('%A, %d %B %Y %H:%M:%S')
     return f'today is {now}'
-
 
 
 def extract_search_results(response_data: str) -> List:
@@ -153,22 +153,12 @@ def custom_retrieve(query: str) -> str:
                 },
                 "prompt": {
                     "type": "string",
-                    "description": "The prompt for image generation."
+                    "description": "Text prompt that describes the image to generate."
                 },
                 "negative_prompt": {
                     "type": "string",
                     "description": "The negative prompt for image generation."
-                },
-                # "style_present": {
-                #     "type": "string",
-                #     "enum": [
-                #         "3d-model", "analog-film anime", "cinematic", "comic-book",
-                #         "digital-art", "enhance", "fantasy-art", "isometric", "line-art",
-                #         "low-poly", "modeling-compound", "neon-punk", "origami",
-                #         "photographic", "pixel-art", "tile-texture", ""
-                #     ],
-                #     "description": "Style preset for image generation."
-                # }
+                }
             },
             "required": ["session_id","prompt"]
         }
@@ -296,29 +286,19 @@ def load_instruction(file_name: str, base_dir: str = "instructions") -> str:
         return f.read()
 
 def session_manager(session_id: str, storage_dir: str = "sessions") -> FileSessionManager:
-    """
-    Create or load a FileSessionManager for a given user/session ID.
-
-    :param session_id: Unique session identifier (e.g. WhatsApp number).
-    :param storage_dir: Base directory where sessions are stored.
-    """
     if not session_id:
         raise ValueError("Session ID must not be null")
 
-    # Ensure base storage directory exists
     if not os.path.exists(storage_dir):
         os.makedirs(storage_dir)
         print(f"Storage directory created: {storage_dir}")
 
     return FileSessionManager(
-        session_id=f"{session_id}",  # optional prefix
+        session_id=f"{session_id}",
         storage_dir=storage_dir
     )
 
-def conv_manager() -> SummarizingConversationManager:
-    """
-    Create a SummarizingConversationManager with specific configurations.
-    """
+def conversation_manager() -> SummarizingConversationManager:
     return SummarizingConversationManager(
         summary_ratio=0.3,  # Summarize every 30% of the conversation
         preserve_recent_messages=20  # Preserve the last 20 messages
