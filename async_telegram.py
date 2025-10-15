@@ -17,7 +17,6 @@ TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
 user_locks = {}
 
 def get_user_lock(username: str) -> asyncio.Lock:
-    """Return an asyncio lock specific to the user."""
     if username not in user_locks:
         user_locks[username] = asyncio.Lock()
     return user_locks[username]
@@ -30,10 +29,9 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     content, multimodal = await content_block_telegram(update)
     user = update.message.from_user
-    username = user.username or str(user.id)  # fallback if username not set
+    username = user.username
 
     logger.info(f"Received from {username}: {content}")
-
     user_lock = get_user_lock(username)
 
     # Each user runs their messages sequentially to avoid session race conditions

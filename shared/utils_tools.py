@@ -7,7 +7,6 @@ from random import choice
 from typing import List, Literal
 from dotenv import load_dotenv
 from uuid import uuid4
-from openai import OpenAI
 
 load_dotenv()
 
@@ -250,9 +249,10 @@ def audio_generation(
         ]
     }
     if gender == 'female':
-        model = choice(voices["female"])
+        # model = choice(voices["female"])
+        model = voices["female"][2]
     else:
-        model = choice(voices["male"])
+        model = voices["male"][1]
 
     url = "https://api.prosa.ai/v2/speech/tts"
     api_key = os.getenv("PROSA_API")

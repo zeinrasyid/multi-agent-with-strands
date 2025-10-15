@@ -74,16 +74,17 @@ def time_agent(query:str,session_id:str) -> str:
             instruction_file_path='time.txt',
             tools=[get_current_datetime]
         )
-        logger.info('berhasil buat agent')
         response = agent(query)
-        clean = sanitize_response(response=response,supervisor=False)
+        msg = sanitize_response(response=response,supervisor=False)
     except Exception as e:
-        clean = f'Gagal memanggil Agent. Error: {e}'
-    return clean
+        msg = f'Gagal memanggil Agent. Error: {e}'
+        logger.error(msg)
+    return msg
 
 @tool
 def modality_agent(query:str,session_id:str) -> str:
     logger.info('Route to modality specialist')
+    structured_query = f"Here is the query: '{query}' and the session_id: '{session_id}'"
     try:
         agent = create_agent(
             agent_name='Apolo', provider='bedrock',
@@ -93,8 +94,9 @@ def modality_agent(query:str,session_id:str) -> str:
             instruction_file_path='modality_manager.txt',
             tools=[image_generation,audio_generation]
         )
-        response = agent(query)
-        clean = sanitize_response(response=response,supervisor=False)
+        response = agent(structured_query)
+        msg = sanitize_response(response=response,supervisor=False)
     except Exception as e:
-        clean = f'Gagal memanggil Agent. Error: {e}'
-    return clean
+        msg = f'Gagal memanggil Agent. Error: {e}'
+        logger.error(msg)
+    return msg
