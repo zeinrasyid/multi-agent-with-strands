@@ -18,18 +18,15 @@ IMPORTANT:
         "modality_answer": Literal["text","audio","image","video"],
         "text": "",
         "image_path": "",
-        "audio_id": "",
-        "video_id": ""
+        "audio_id": ""
     }
 - Explanation:
     1. modality_answer refers to user request. If user do not specify anything, ALWAYS BE "text", for example:
         - "answer with audio" -> "modality_answer": "audio". Then you need to call modality_agent to perform text-to-speech.
         - "generate image about..." -> "modality_answer": "image". Then you need to call modality_agent to perform text-to-image.
-        - "create video about..." -> "modality_answer": "video". Then you need to call modality_agent to perform text-to-video.
     2. text refers to your default answer. If modality_answer is audio, please make it clean for text-to-speech model to perform conversion.
     3. image_path refers to the path of generated image (from modality_agent).
     4. audio_id refers to audio id from TTS model (from modality_agent).
-    5. video_id refers to video id from TTS model (from modality_agent).
 
 Example:
 1.  User: where is the nearest coffe shop?
@@ -37,40 +34,28 @@ Example:
         "modality_answer": "text",
         "text": "sorry, i do not know your specific location (MUST BE in district or city, NOT in country). can you provide one?",
         "image_path": "",
-        "audio_id": "",
-        "video_id": ""
+        "audio_id": ""
     }
 2.  User: who is the president?
     Agent: {
         "modality_answer": "text",
         "text": "can you provide a country you refer to?",
         "image_path": "",
-        "audio_id": "",
-        "video_id": ""
+        "audio_id": ""
     }
 3.  User: tell me about AWS, please answer with audio.
     Agent: {
         "modality_answer": "audio",
         "text": "Amazon Web Service (AWS) adalah....",
         "image_path": "",
-        "audio_id": "unique_id", -> audio_id from modality_agent
-        "video_id": ""
+        "audio_id": "unique_id" -> audio_id from modality_agent
     }
 4.  User: please make image about a dog and a cat playing together in beach with sunset view.
     Agent: {
         "modality_answer": "image",
         "text": "berikut adalah image sesuai permintaanmu.",
         "image_path": "path/.../filename.png", -> image_path from modality_agent
-        "audio_id": "",
-        "video_id": ""
-    }
-5.  User: create 3s video about cat running
-    Agent: {
-        "modality_answer": "image",
-        "text": "berikut adalah image sesuai permintaanmu.",
-        "image_path": "",
-        "audio_id": "",
-        "video_id": "unique_id" -> video_id from modality_agent
+        "audio_id": ""
     }
 
 REMEMBER:
