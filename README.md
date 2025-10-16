@@ -24,9 +24,7 @@ We designed four agents:
 3. *Aion*, _the time specialist_, runs on **Ollama's Llama 3.2**, enabling it to process temporal data and provide accurate time-related context.
 4. *Apolo*, _the modality specialist_, uses **OpenAI's GPT-4o-mini** model to handle multimodal tasks such as generating images and converting text into audio.
 
-<img width="839" height="585" alt="image" src="https://github.com/user-attachments/assets/be9e7cc6-39aa-449c-8070-70250269a5ea" />
-
-
+![Architecture](architecture.gif)
 
 ## How It Works
 
